@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17152b">
+  <meta name="description" content="8つのお店から、今日行くごはん屋さんをスロットで決めよう！">
+  <title>今日のごはんスロット</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11101f;
+      --panel: #1c1a31;
+      --panel-2: #26233f;
+      --line: rgba(255,255,255,.12);
+      --text: #fffaf2;
+      --muted: #b9b4ca;
+      --gold: #ffd166;
+      --pink: #ff6b9a;
+      --cyan: #74e4e8;
+      --green: #93e6ae;
+      --shadow: 0 18px 50px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(255,107,154,.17), transparent 32rem),
+        radial-gradient(ellipse at 90% 18%, rgba(116,228,232,.13), transparent 30rem),
+        var(--bg);
+    }
+    button { font: inherit; }
+    .page { width: min(920px, calc(100% - 32px)); margin: 0 auto; padding: 42px 0 56px; }
+    .topline { display: flex; justify-content: center; align-items: center; gap: 9px; color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .18em; }
+    .topline::before, .topline::after { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .7; }
+    h1 { margin: 14px 0 8px; text-align: center; font-size: clamp(32px, 7vw, 54px); line-height: 1.15; letter-spacing: .035em; }
+    h1 span { color: var(--gold); }
+    .lead { margin: 0; text-align: center; color: var(--muted); font-size: 14px; }
+    .machine {
+      position: relative;
+      overflow: hidden;
+      margin: 34px auto 0;
+      padding: clamp(18px, 4vw, 32px);
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(48,42,76,.97), rgba(26,24,48,.98));
+      box-shadow: var(--shadow), inset 0 1px rgba(255,255,255,.1);
+    }
+    .machine::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--pink), var(--gold), var(--cyan)); }
+    .machine-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .machine-label { color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+    .machine-count { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 16px); }
+    .reel-wrap { min-width: 0; }
+    .reel-caption { margin: 0 0 8px; color: var(--muted); text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+    .reel {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: clamp(112px, 20vw, 164px);
+      padding: 10px 5px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,.16);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #fffdf8, #f1e9dd);
+      color: #241d37;
+      box-shadow: inset 0 5px 12px rgba(0,0,0,.09), 0 8px 18px rgba(0,0,0,.18);
+    }
+    .reel::before, .reel::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 16px; pointer-events: none; }
+    .reel::before { top: 0; background: linear-gradient(#fffdf8, transparent); }
+    .reel::after { bottom: 0; background: linear-gradient(transparent, #eee5d8); }
+    .reel-inner { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; text-align: center; }
+    .reel-icon { font-size: clamp(31px, 6vw, 47px); line-height: 1.1; }
+    .reel-name { max-width: 100%; font-size: clamp(14px, 2.7vw, 20px); font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
+    .reel.spinning .reel-inner { filter: blur(.7px); transform: translateY(2px); }
+    .reel.stopped { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,209,102,.14), 0 8px 20px rgba(0,0,0,.2); }
+    .payline { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: .18em; }
+    .payline::before, .payline::after { content: ""; flex: 1; height: 1px; background: rgba(255,209,102,.35); }
+    .lever-area { display: flex; justify-content: center; margin-top: 24px; }
+    .spin-button {
+      position: relative;
+      min-width: min(100%, 270px);
+      padding: 17px 28px;
+      border: 0;
+      border-radius: 999px;
+      color: #261c2c;
+      background: linear-gradient(135deg, #ffe08a, #ffb84d);
+      box-shadow: 0 7px 0 #bb7730, 0 12px 24px rgba(255,184,77,.2);
+      cursor: pointer;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      transition: transform .12s, box-shadow .12s, filter .12s;
+    }
+    .spin-button:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-2px); box-shadow: 0 9px 0 #bb7730, 0 15px 26px rgba(255,184,77,.25); }
+    .spin-button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 3px 0 #bb7730; }
+    .spin-button:disabled { cursor: wait; opacity: .65; }
+    .button-note { margin: 14px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
+    .result { display: none; margin: 22px auto 0; padding: 22px 18px; border: 1px solid rgba(255,209,102,.35); border-radius: 20px; background: linear-gradient(135deg, rgba(255,209,102,.13), rgba(255,107,154,.08)); text-align: center; animation: rise .35s ease both; }
+    .result.show { display: block; }
+    .result-badge { display: inline-block; padding: 6px 12px; border: 1px solid rgba(255,209,102,.45); border-radius: 999px; color: var(--gold); font-size: 11px; font-weight: 900; letter-spacing: .1em; }
+    .result h2 { margin: 13px 0 5px; font-size: clamp(25px, 5vw, 36px); }
+    .result p { margin: 0; color: var(--muted); font-size: 13px; }
+    .result.jackpot { border-color: rgba(255,209,102,.8); background: linear-gradient(135deg, rgba(255,209,102,.24), rgba(255,107,154,.17)); }
+    .result.jackpot .result-badge { color: #20172a; background: var(--gold); }
+    .result.reach { border-color: rgba(116,228,232,.5); }
+    .result.reach .result-badge { color: var(--cyan); border-color: rgba(116,228,232,.5); }
+    .restaurant-section { margin-top: 34px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 13px; }
+    .section-heading h2 { margin: 0; font-size: 17px; }
+    .section-heading span { color: var(--muted); font-size: 11px; }
+    .shops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .shop { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 12px 10px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.045); }
+    .shop-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: rgba(255,255,255,.09); font-size: 19px; }
+    .shop-name { min-width: 0; font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
+    .footnote { margin: 16px 0 0; color: var(--muted); text-align: center; font-size: 11px; line-height: 1.8; }
+    .sparkle { display: inline-block; animation: twinkle 1s ease-in-out infinite alternate; }
+    @keyframes rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes twinkle { from { transform: scale(.88) rotate(-8deg); } to { transform: scale(1.14) rotate(8deg); } }
+    @media (max-width: 560px) {
+      .page { width: min(100% - 22px, 520px); padding-top: 30px; }
+      .machine { margin-top: 25px; padding: 17px 12px 20px; border-radius: 22px; }
+      .reels { gap: 7px; }
+      .reel { min-height: 112px; border-radius: 13px; }
+      .shops { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .shop { padding: 10px 9px; }
+      .machine-head { margin-bottom: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topline">TODAY'S LUNCH &amp; DINNER</div>
+    <h1>今日のごはん、<span>運</span>に任せよう。</h1>
+    <p class="lead">スロットを回して、今日行くお店を決めよう！</p>
+
+    <section class="machine" aria-label="ごはん屋さんスロット">
+      <div class="machine-head">
+        <div class="machine-label">🍽️ GOHAN SLOT</div>
+        <div class="machine-count">全8店舗 ・ 各12.5%</div>
+      </div>
+      <div class="reels" aria-live="polite">
+        <div class="reel-wrap">
+          <p class="reel-caption">LEFT</p>
+          <div class="reel" id="reel0"><div class="reel-inner"><div class="reel-icon">🍚</div><div class="reel-name">？</div></div></div>
+        </div>
+        <div class="reel-wrap">
+          <p class="reel-caption">CENTER</p>
+          <div class="reel" id="reel1"><div class="reel-inner"><div class="reel-icon">🍚</div><div class="reel-name">？</div></div></div>
+        </div>
+        <div class="reel-wrap">
+          <p class="reel-caption">RIGHT</p>
+          <div class="reel" id="reel2"><div class="reel-inner"><div class="reel-icon">🍚</div><div class="reel-name">？</div></div></div>
+        </div>
+      </div>
+      <div class="payline">▼ WINNING LINE ▼</div>
+      <div class="lever-area">
+        <button class="spin-button" id="spinButton" type="button">🎰 スロットを回す！</button>
+      </div>
+      <p class="button-note" id="buttonNote">中央に止まったお店が、今日の行き先！</p>
+      <section class="result" id="result" aria-live="polite">
+        <div class="result-badge" id="resultBadge">TODAY'S SHOP</div>
+        <h2 id="resultTitle">今日のお店は…</h2>
+        <p id="resultMessage">運命のお店が決まりました！</p>
+      </section>
+    </section>
+
+    <section class="restaurant-section">
+      <div class="section-heading">
+        <h2>🎯 スロットの候補</h2>
+        <span>この8店舗から抽選</span>
+      </div>
+      <div class="shops" id="shopList"></div>
+      <p class="footnote">3つ揃いは大当たり、2つ揃いはリーチ！<br>どんな出目でも、中央のリールのお店に決定します。</p>
+    </section>
+  </main>
+
+  <script>
+    const shops = [
+      { name: "ラナ", icon: "🍛" },
+      { name: "おかん", icon: "🍚" },
+      { name: "新居", icon: "🍱" },
+      { name: "とりのすけ", icon: "🍗" },
+      { name: "グリルトミー", icon: "🥩" },
+      { name: "韓丼", icon: "🌶️" },
+      { name: "かいゆう亭", icon: "🍣" },
+      { name: "べリグ", icon: "🍽️" }
+    ];
+
+    const reels = [0, 1, 2].map(index => document.getElementById(`reel${index}`));
+    const spinButton = document.getElementById("spinButton");
+    const buttonNote = document.getElementById("buttonNote");
+    const result = document.getElementById("result");
+    const resultBadge = document.getElementById("resultBadge");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultMessage = document.getElementById("resultMessage");
+    const shopList = document.getElementById("shopList");
+    let spinning = false;
+
+    function randomShop() {
+      return shops[Math.floor(Math.random() * shops.length)];
+    }
+
+    function showShop(reel, shop) {
+      reel.innerHTML = `<div class="reel-inner"><div class="reel-icon">${shop.icon}</div><div class="reel-name">${shop.name}</div></div>`;
+    }
+
+    function renderShopList() {
+      shopList.innerHTML = shops.map(shop => `<div class="shop"><div class="shop-icon">${shop.icon}</div><div class="shop-name">${shop.name}</div></div>`).join("");
+    }
+
+    function showResult(finalShops) {
+      const counts = finalShops.reduce((map, shop) => map.set(shop.name, (map.get(shop.name) || 0) + 1), new Map());
+      const maxCount = Math.max(...counts.values());
+      const chosen = finalShops[1];
+      result.className = "result show";
+      if (maxCount === 3) {
+        result.classList.add("jackpot");
+        resultBadge.textContent = "✨ JACKPOT! 777 ✨";
+        resultTitle.textContent = `大当たり！！ ${chosen.name}`;
+        resultMessage.textContent = "3つ揃い！今日は運命のお店で決まり！";
+      } else if (maxCount === 2) {
+        result.classList.add("reach");
+        resultBadge.textContent = "🔔 REACH!";
+        resultTitle.textContent = `今日は「${chosen.name}」！`;
+        resultMessage.textContent = "2つ揃い！いい感じの運勢だ！";
+      } else {
+        resultBadge.textContent = "🍴 TODAY'S SHOP";
+        resultTitle.textContent = `今日は「${chosen.name}」！`;
+        resultMessage.textContent = "今日の行き先が決定！おいしく食べよう！";
+      }
+    }
+
+    function spin() {
+      if (spinning) return;
+      spinning = true;
+      spinButton.disabled = true;
+      spinButton.textContent = "回転中…";
+      buttonNote.textContent = "ドキドキ……結果を待とう！";
+      result.className = "result";
+      reels.forEach(reel => {
+        reel.classList.remove("stopped");
+        reel.classList.add("spinning");
+      });
+
+      const finalShops = [randomShop(), randomShop(), randomShop()];
+      const durations = [1050, 1650, 2250];
+      const intervals = reels.map(reel => setInterval(() => showShop(reel, randomShop()), 75));
+
+      reels.forEach((reel, index) => {
+        setTimeout(() => {
+          clearInterval(intervals[index]);
+          showShop(reel, finalShops[index]);
+          reel.classList.remove("spinning");
+          reel.classList.add("stopped");
+          if (index === 2) {
+            showResult(finalShops);
+            spinButton.disabled = false;
+            spinButton.textContent = "🔄 もう一度回す！";
+            buttonNote.textContent = "中央に止まったお店が、今日の行き先！";
+            spinning = false;
+          }
+        }, durations[index]);
+      });
+    }
+
+    spinButton.addEventListener("click", spin);
+    renderShopList();
+    reels.forEach(reel => showShop(reel, { name: "？？？", icon: "🍚" }));
+  </script>
+</body>
+</html>
