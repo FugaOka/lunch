@@ -1,278 +1,3636 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#17152b">
-  <meta name="description" content="8つのお店から、今日行くごはん屋さんをスロットで決めよう！">
-  <title>今日のごはんスロット</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #11101f;
-      --panel: #1c1a31;
-      --panel-2: #26233f;
-      --line: rgba(255,255,255,.12);
-      --text: #fffaf2;
-      --muted: #b9b4ca;
-      --gold: #ffd166;
-      --pink: #ff6b9a;
-      --cyan: #74e4e8;
-      --green: #93e6ae;
-      --shadow: 0 18px 50px rgba(0,0,0,.28);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
-      background:
-        radial-gradient(ellipse at 15% 0%, rgba(255,107,154,.17), transparent 32rem),
-        radial-gradient(ellipse at 90% 18%, rgba(116,228,232,.13), transparent 30rem),
-        var(--bg);
-    }
-    button { font: inherit; }
-    .page { width: min(920px, calc(100% - 32px)); margin: 0 auto; padding: 42px 0 56px; }
-    .topline { display: flex; justify-content: center; align-items: center; gap: 9px; color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .18em; }
-    .topline::before, .topline::after { content: ""; width: 28px; height: 1px; background: currentColor; opacity: .7; }
-    h1 { margin: 14px 0 8px; text-align: center; font-size: clamp(32px, 7vw, 54px); line-height: 1.15; letter-spacing: .035em; }
-    h1 span { color: var(--gold); }
-    .lead { margin: 0; text-align: center; color: var(--muted); font-size: 14px; }
-    .machine {
-      position: relative;
-      overflow: hidden;
-      margin: 34px auto 0;
-      padding: clamp(18px, 4vw, 32px);
-      border: 1px solid rgba(255,255,255,.17);
-      border-radius: 28px;
-      background: linear-gradient(145deg, rgba(48,42,76,.97), rgba(26,24,48,.98));
-      box-shadow: var(--shadow), inset 0 1px rgba(255,255,255,.1);
-    }
-    .machine::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--pink), var(--gold), var(--cyan)); }
-    .machine-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
-    .machine-label { color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .16em; }
-    .machine-count { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; white-space: nowrap; }
-    .reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 16px); }
-    .reel-wrap { min-width: 0; }
-    .reel-caption { margin: 0 0 8px; color: var(--muted); text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .12em; }
-    .reel {
-      position: relative;
-      display: grid;
-      place-items: center;
-      min-height: clamp(112px, 20vw, 164px);
-      padding: 10px 5px;
-      overflow: hidden;
-      border: 2px solid rgba(255,255,255,.16);
-      border-radius: 18px;
-      background: linear-gradient(180deg, #fffdf8, #f1e9dd);
-      color: #241d37;
-      box-shadow: inset 0 5px 12px rgba(0,0,0,.09), 0 8px 18px rgba(0,0,0,.18);
-    }
-    .reel::before, .reel::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 16px; pointer-events: none; }
-    .reel::before { top: 0; background: linear-gradient(#fffdf8, transparent); }
-    .reel::after { bottom: 0; background: linear-gradient(transparent, #eee5d8); }
-    .reel-inner { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; text-align: center; }
-    .reel-icon { font-size: clamp(31px, 6vw, 47px); line-height: 1.1; }
-    .reel-name { max-width: 100%; font-size: clamp(14px, 2.7vw, 20px); font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
-    .reel.spinning .reel-inner { filter: blur(.7px); transform: translateY(2px); }
-    .reel.stopped { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,209,102,.14), 0 8px 20px rgba(0,0,0,.2); }
-    .payline { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: .18em; }
-    .payline::before, .payline::after { content: ""; flex: 1; height: 1px; background: rgba(255,209,102,.35); }
-    .lever-area { display: flex; justify-content: center; margin-top: 24px; }
-    .spin-button {
-      position: relative;
-      min-width: min(100%, 270px);
-      padding: 17px 28px;
-      border: 0;
-      border-radius: 999px;
-      color: #261c2c;
-      background: linear-gradient(135deg, #ffe08a, #ffb84d);
-      box-shadow: 0 7px 0 #bb7730, 0 12px 24px rgba(255,184,77,.2);
-      cursor: pointer;
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: .08em;
-      transition: transform .12s, box-shadow .12s, filter .12s;
-    }
-    .spin-button:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-2px); box-shadow: 0 9px 0 #bb7730, 0 15px 26px rgba(255,184,77,.25); }
-    .spin-button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 3px 0 #bb7730; }
-    .spin-button:disabled { cursor: wait; opacity: .65; }
-    .button-note { margin: 14px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
-    .result { display: none; margin: 22px auto 0; padding: 22px 18px; border: 1px solid rgba(255,209,102,.35); border-radius: 20px; background: linear-gradient(135deg, rgba(255,209,102,.13), rgba(255,107,154,.08)); text-align: center; animation: rise .35s ease both; }
-    .result.show { display: block; }
-    .result-badge { display: inline-block; padding: 6px 12px; border: 1px solid rgba(255,209,102,.45); border-radius: 999px; color: var(--gold); font-size: 11px; font-weight: 900; letter-spacing: .1em; }
-    .result h2 { margin: 13px 0 5px; font-size: clamp(25px, 5vw, 36px); }
-    .result p { margin: 0; color: var(--muted); font-size: 13px; }
-    .result.jackpot { border-color: rgba(255,209,102,.8); background: linear-gradient(135deg, rgba(255,209,102,.24), rgba(255,107,154,.17)); }
-    .result.jackpot .result-badge { color: #20172a; background: var(--gold); }
-    .result.reach { border-color: rgba(116,228,232,.5); }
-    .result.reach .result-badge { color: var(--cyan); border-color: rgba(116,228,232,.5); }
-    .restaurant-section { margin-top: 34px; }
-    .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 13px; }
-    .section-heading h2 { margin: 0; font-size: 17px; }
-    .section-heading span { color: var(--muted); font-size: 11px; }
-    .shops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-    .shop { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 12px 10px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.045); }
-    .shop-icon { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: rgba(255,255,255,.09); font-size: 19px; }
-    .shop-name { min-width: 0; font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
-    .footnote { margin: 16px 0 0; color: var(--muted); text-align: center; font-size: 11px; line-height: 1.8; }
-    .sparkle { display: inline-block; animation: twinkle 1s ease-in-out infinite alternate; }
-    @keyframes rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes twinkle { from { transform: scale(.88) rotate(-8deg); } to { transform: scale(1.14) rotate(8deg); } }
-    @media (max-width: 560px) {
-      .page { width: min(100% - 22px, 520px); padding-top: 30px; }
-      .machine { margin-top: 25px; padding: 17px 12px 20px; border-radius: 22px; }
-      .reels { gap: 7px; }
-      .reel { min-height: 112px; border-radius: 13px; }
-      .shops { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .shop { padding: 10px 9px; }
-      .machine-head { margin-bottom: 16px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090713">
+<meta name="description" content="規定7G＋コンボ倍率＆腹ペコRUSHでシェアを奪い合い、自分で止める最終面積ルーレットで決着！8店舗ごはんスロット">
+<title>GOHAN SLOT EX｜今日のごはんスロット v24</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#090713;
+  --cab-edge:rgba(255,220,130,.3);
+  --text:#fffaf2;
+  --muted:#afa7c9;
+  --gold:#ffd166;
+  --gold2:#ff9f1c;
+  --pink:#ff4d94;
+  --cyan:#4ff0ff;
+  --red:#ff2a55;
+  --purple:#c05aff;
+  --green:#3df5a7;
+  --ev-bg1:#35174f;
+  --ev-bg2:#6f1f6f;
+  --ev-accent:#ffe18a;
+  --ev-glow:rgba(255,194,80,.8);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{
+  height:100dvh;
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(192,90,255,.22),transparent 42rem),
+    radial-gradient(ellipse at 10% 90%,rgba(255,77,148,.16),transparent 30rem),
+    radial-gradient(ellipse at 90% 85%,rgba(79,240,255,.14),transparent 30rem),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px),
+    var(--bg);
+  transition:background .45s ease;
+}
+body.rush-bg{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,42,85,.38),transparent 42rem),
+    radial-gradient(ellipse at 15% 85%,rgba(255,209,102,.24),transparent 30rem),
+    radial-gradient(ellipse at 85% 85%,rgba(192,90,255,.28),transparent 30rem),
+    #180614;
+}
+body.fever-bg{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,175,35,.34),transparent 40rem),
+    radial-gradient(ellipse at 50% 100%,rgba(255,55,95,.26),transparent 34rem),
+    #1a0a10;
+}
+button{font:inherit;touch-action:manipulation}
+
+/* ============ 1-SCREEN APP SHELL ============ */
+.app-shell{
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  width:min(1260px,100%);
+  margin:0 auto;
+  padding:8px 10px;
+  gap:8px;
+  overflow:hidden;
+}
+
+/* Top Header */
+.top-header{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.brand{display:flex;align-items:center;gap:7px;min-width:0}
+.brand-badge{
+  padding:3px 7px;
+  border-radius:7px;
+  background:linear-gradient(135deg,#ff2a55,#ff9f1c);
+  color:#fff;
+  font-size:9px;
+  font-weight:1000;
+  letter-spacing:.1em;
+  box-shadow:0 0 12px rgba(255,42,85,.55);
+  flex-shrink:0;
+}
+.brand-title{
+  margin:0;
+  font-size:clamp(14px,2.4vw,20px);
+  font-weight:1000;
+  letter-spacing:.03em;
+  background:linear-gradient(180deg,#fff,#ffd875 68%,#ff9a3c);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.custom-chips{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.chip{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:5px 9px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);
+  color:var(--muted);
+  font-size:10px;
+  font-weight:900;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .15s;
+}
+.chip:hover{background:rgba(255,255,255,.12)}
+.chip.active{
+  color:#fff;
+  border-color:rgba(255,209,102,.72);
+  background:rgba(255,209,102,.18);
+  box-shadow:0 0 10px rgba(255,209,102,.24);
+}
+.chip.chip-auto.active{
+  border-color:rgba(61,245,167,.9);
+  background:rgba(61,245,167,.24);
+  color:#d9ffef;
+  box-shadow:0 0 14px rgba(61,245,167,.48);
+  animation:autoPulse 1.1s ease-in-out infinite alternate;
+}
+.chip.chip-red.active{
+  border-color:rgba(255,42,85,.85);
+  background:rgba(255,42,85,.24);
+  box-shadow:0 0 12px rgba(255,42,85,.4);
+  color:#ffe2e9;
+}
+.chip.chip-peka.active{
+  border-color:rgba(208,110,255,.85);
+  background:rgba(208,110,255,.24);
+  box-shadow:0 0 12px rgba(208,110,255,.4);
+  color:#f5dfff;
+}
+
+/* Main Content Grid: Mobile = Vertical 1-Screen / Desktop >=860px = 2-Column 1-Screen */
+.main-grid{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+/* ============ ARCADE CABINET ============ */
+.cabinet{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  border-radius:22px;
+  padding:8px 12px 10px;
+  border:2px solid var(--cab-edge);
+  background:linear-gradient(160deg,rgba(54,40,94,.96),rgba(19,14,36,.99) 55%,rgba(34,20,58,.98));
+  box-shadow:0 18px 46px rgba(0,0,0,.58),inset 0 2px 0 rgba(255,255,255,.14),inset 0 -3px 10px rgba(0,0,0,.5);
+  transition:border-color .25s,box-shadow .25s;
+}
+.cabinet.fever-mode{
+  border-color:rgba(255,196,60,.85);
+  box-shadow:0 0 0 2px rgba(255,180,45,.25),0 0 38px rgba(255,160,30,.4),0 18px 46px rgba(0,0,0,.58);
+}
+.cabinet.rush-mode{
+  border-color:rgba(255,80,120,.88);
+  box-shadow:0 0 0 2px rgba(255,80,120,.28),0 0 42px rgba(255,42,85,.46),0 18px 46px rgba(0,0,0,.58);
+}
+.cabinet.sakibare-active{
+  border-color:#ff2a55;
+  box-shadow:0 0 0 3px rgba(255,42,85,.5),0 0 54px rgba(255,20,70,.85),0 18px 46px rgba(0,0,0,.58);
+  animation:cabSakibare .45s ease-in-out infinite alternate;
+}
+.cabinet.super-tenpai{
+  border-color:#ff7b29;
+  box-shadow:0 0 0 3px rgba(255,123,41,.45),0 0 44px rgba(255,85,30,.72),0 18px 46px rgba(0,0,0,.58);
+  animation:heartbeatBox .65s ease-in-out infinite;
+}
+.shake-sm{animation:shakeSm .28s ease both}
+.shake-md{animation:shakeMd .46s ease both}
+.shake-lg{animation:shakeLg .72s ease both}
+
+/* LED Chase Strip */
+.led-strip{
+  flex:0 0 auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:4px;
+  padding:1px 6px 6px;
+}
+.led-bulb{
+  width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#736694,#2b2342);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.7);
+  transition:background .12s,box-shadow .12s,transform .12s;
+}
+.led-bulb.on-gold{background:radial-gradient(circle at 35% 35%,#fff,#ffd166 55%,#ff9500);box-shadow:0 0 9px #ffd166,0 0 16px rgba(255,180,0,.75);transform:scale(1.15)}
+.led-bulb.on-red{background:radial-gradient(circle at 35% 35%,#fff,#ff2a55 55%,#b80028);box-shadow:0 0 11px #ff2a55,0 0 20px rgba(255,42,85,.88);transform:scale(1.22)}
+.led-bulb.on-cyan{background:radial-gradient(circle at 35% 35%,#fff,#4ff0ff 55%,#0099bb);box-shadow:0 0 9px #4ff0ff,0 0 16px rgba(79,240,255,.8);transform:scale(1.15)}
+.led-bulb.on-pink{background:radial-gradient(circle at 35% 35%,#fff,#ff4d94 55%,#b8005c);box-shadow:0 0 10px #ff4d94,0 0 18px rgba(255,77,148,.85);transform:scale(1.18)}
+
+/* Data Counter LCD */
+.lcd-panel{
+  flex:0 0 auto;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px;
+  margin-bottom:7px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.15);
+  background:linear-gradient(180deg,#0e0b1a,#18122b);
+  box-shadow:inset 0 3px 10px rgba(0,0,0,.75);
+}
+.pat-lamp{
+  width:34px;height:34px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.22);
+  background:radial-gradient(circle at 32% 30%,#6e2638,#240d15 70%);
+  box-shadow:inset 0 3px 6px rgba(0,0,0,.7);
+  display:grid;place-items:center;font-size:14px;flex-shrink:0;
+}
+.pat-lamp.lit{
+  border-color:#ffd0da;
+  background:radial-gradient(circle at 35% 35%,#fff,#ff1f4f 45%,#940020);
+  box-shadow:0 0 16px #ff1f4f,0 0 34px rgba(255,31,79,.9);
+  animation:patSpin .22s ease-in-out infinite alternate;
+}
+.lcd-center{min-width:0;text-align:center}
+.lcd-mode-row{display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap}
+.mode-pill{
+  padding:2px 7px;border-radius:5px;font-size:9px;font-weight:1000;letter-spacing:.06em;
+  background:rgba(255,255,255,.1);color:var(--cyan);
+}
+.mode-pill.rush{background:linear-gradient(90deg,#ff2a55,#ff9f1c);color:#fff;box-shadow:0 0 12px rgba(255,60,90,.65);animation:pillBlink .45s ease-in-out infinite alternate}
+.mode-pill.fever{background:linear-gradient(90deg,#ffae00,#ffe066);color:#261014;box-shadow:0 0 12px rgba(255,190,45,.75)}
+.mode-pill.combo{background:linear-gradient(90deg,#b538ff,#ff3b8d);color:#fff;box-shadow:0 0 12px rgba(210,80,255,.7)}
+.lcd-ticker{
+  margin-top:3px;
+  font-size:clamp(10.5px,2.2vw,13px);
+  font-weight:1000;
+  color:#fff4d2;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-shadow:0 0 10px rgba(255,209,102,.35);
+}
+.lcd-ticker.hot{color:#ff94a8;text-shadow:0 0 12px rgba(255,42,85,.7)}
+.lcd-stats{display:flex;gap:5px;flex-shrink:0}
+.seg-box{
+  text-align:center;
+  padding:2px 7px;
+  border-radius:8px;
+  background:#07050e;
+  border:1px solid rgba(255,255,255,.13);
+}
+.seg-box.fever-box{border-color:rgba(255,195,50,.85);box-shadow:0 0 12px rgba(255,180,40,.45)}
+.seg-label{display:block;font-size:7.5px;font-weight:900;color:var(--muted);letter-spacing:.06em}
+.seg-val{
+  display:block;
+  font-family:"Consolas","Courier New",monospace;
+  font-size:16px;font-weight:1000;
+  color:#3df5a7;text-shadow:0 0 9px rgba(61,245,167,.7);line-height:1.1;
+}
+.seg-val.fever-val{color:#ffd166;text-shadow:0 0 10px rgba(255,209,102,.85)}
+.seg-val.danger{color:#ff4d6d;text-shadow:0 0 10px rgba(255,77,109,.85)}
+.seg-val.mult-val{font-size:15px;color:#ffd166;text-shadow:0 0 8px rgba(255,209,102,.7)}
+
+/* ============ REEL DRUM WINDOW ============ */
+.reel-stage{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  padding:7px 7px 8px;
+  border-radius:16px;
+  border:2px solid rgba(255,209,102,.34);
+  background:linear-gradient(180deg,#090612,#161128 50%,#090612);
+  box-shadow:inset 0 10px 22px rgba(0,0,0,.78),inset 0 -10px 20px rgba(0,0,0,.72);
+}
+.payline-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.laser-line{fill:none;stroke-linecap:round;stroke-width:6;filter:drop-shadow(0 0 8px currentColor) drop-shadow(0 0 16px currentColor);stroke-dasharray:1000;stroke-dashoffset:1000;animation:laserShoot .34s ease-out forwards}
+.laser-line.tenpai-laser{stroke:#4ff0ff;stroke-width:4.5;stroke-dasharray:12 8;stroke-dashoffset:0;animation:laserDash .5s linear infinite}
+.laser-line.hot-laser{stroke:#ff5e3a;stroke-width:6;stroke-dasharray:14 6;stroke-dashoffset:0;animation:laserDash .26s linear infinite}
+.laser-line.win-laser{stroke:#ffd166;stroke-width:7}
+.laser-line.ultra-laser{stroke:#e57aff;stroke-width:9}
+
+/* Floating outcome toast over reels (zero layout shift!) */
+.reel-toast{
+  position:absolute;
+  top:10px;
+  left:50%;
+  transform:translateX(-50%) translateY(-8px) scale(.92);
+  z-index:12;
+  max-width:94%;
+  padding:5px 14px;
+  border-radius:999px;
+  border:1.5px solid rgba(255,209,102,.85);
+  background:rgba(16,10,32,.92);
+  color:#fff8dc;
+  font-size:clamp(11px,2.4vw,13px);
+  font-weight:1000;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  box-shadow:0 6px 22px rgba(0,0,0,.65),0 0 18px rgba(255,209,102,.35);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s,transform .2s;
+}
+.reel-toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+.reel-toast.win{border-color:#ffd166;background:linear-gradient(90deg,rgba(120,40,160,.95),rgba(205,40,95,.95));box-shadow:0 0 24px rgba(255,150,80,.75)}
+.reel-toast.reach{border-color:#4ff0ff;color:#d6fbff}
+
+.reels{
+  position:relative;
+  z-index:2;
+  flex:1 1 auto;
+  min-height:0;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(5px,1.3vw,10px);
+}
+.reel-column{
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  padding:5px 4px 6px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.1);
+  background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(255,255,255,.03) 50%,rgba(0,0,0,.48));
+  transition:all .2s;
+}
+.reel-column.hot-reel{
+  border-color:rgba(255,95,55,.95);
+  background:linear-gradient(180deg,rgba(255,55,35,.32),rgba(255,165,45,.16) 50%,rgba(255,45,65,.32));
+  box-shadow:0 0 24px rgba(255,75,45,.55),inset 0 0 18px rgba(255,110,45,.3);
+  animation:hotReelPulse .38s ease-in-out infinite alternate;
+}
+.reel-stack{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  display:grid;
+  grid-template-rows:repeat(3,minmax(0,1fr));
+  gap:5px;
+}
+.reel-stack:after{
+  content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.22) 0%,transparent 16%,transparent 84%,rgba(0,0,0,.24) 100%);
+  z-index:3;
+}
+.reel{
+  position:relative;
+  display:grid;
+  place-items:center;
+  min-width:0;
+  min-height:0;
+  padding:3px 2px;
+  overflow:hidden;
+  border:2px solid rgba(255,255,255,.22);
+  border-radius:10px;
+  background:linear-gradient(180deg,#fffef9 0%,#f5ecdf 62%,#e8dccb 100%);
+  color:#231a35;
+  box-shadow:inset 0 3px 7px rgba(0,0,0,.09),0 3px 8px rgba(0,0,0,.2);
+  transition:border-color .14s,box-shadow .14s,transform .14s;
+}
+.reel-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;text-align:center}
+.reel-icon{font-size:clamp(20px,4.4vh,38px);line-height:1.04}
+.reel-name{max-width:100%;font-size:clamp(8.5px,1.5vh,13px);font-weight:1000;line-height:1.15;overflow-wrap:anywhere}
+.reel.spinning .reel-inner{filter:blur(1.1px);transform:translateY(2px) scaleY(1.06)}
+.reel-column.hot-reel .reel.spinning .reel-inner{filter:blur(.35px);transform:scale(1.04)}
+.reel.stopped{border-color:rgba(255,209,102,.85);animation:stopSlam .16s cubic-bezier(.2,1.5,.4,1)}
+.reel.win{
+  border-color:#ffd166;
+  background:linear-gradient(180deg,#fffef2,#ffefc2);
+  box-shadow:0 0 0 3px rgba(255,209,102,.48),0 0 26px rgba(255,209,102,.85);
+  transform:scale(1.035);
+  z-index:4;
+}
+.reel.tenpai{border-color:#ff7b3b;box-shadow:0 0 0 3px rgba(255,123,59,.42),0 0 22px rgba(255,175,65,.8);animation:tenpaiGlow .36s ease-in-out infinite alternate;z-index:4}
+.reel.near{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(79,240,255,.32),0 0 14px rgba(79,240,255,.45)}
+.reel.special-10{border-color:#f0a52b;background:linear-gradient(145deg,#fffef5,#ffe9a3 60%,#ffd066);box-shadow:0 0 0 2px rgba(255,180,55,.45),0 0 20px rgba(255,170,40,.65),inset 0 0 12px rgba(255,255,255,.85)}
+.reel.special-100{border-color:#d87aff;background:linear-gradient(135deg,#fffef8,#fbd8ff 45%,#ffe99e);box-shadow:0 0 0 3px rgba(216,122,255,.52),0 0 28px rgba(216,122,255,.9),inset 0 0 16px #fff;animation:superPulse .55s ease-in-out infinite alternate}
+.reel-multiplier{
+  position:absolute;right:3px;bottom:2px;z-index:4;
+  padding:1px 5px;border-radius:5px;color:#25142d;
+  font-size:clamp(8.5px,1.5vh,11px);font-weight:1000;line-height:1.15;
+  background:linear-gradient(135deg,#fff099,#ff9f1c);box-shadow:0 2px 5px rgba(0,0,0,.35);
+}
+.reel-multiplier.x100{color:#fff;background:linear-gradient(135deg,#b538ff,#ff3b8d 55%,#ffd166);box-shadow:0 0 12px rgba(210,85,255,.95)}
+
+.stop-button{
+  flex:0 0 auto;
+  width:100%;
+  margin-top:6px;
+  padding:8px 2px;
+  border:2px solid rgba(255,230,170,.65);
+  border-radius:10px;
+  background:linear-gradient(180deg,#ff6b6b 0%,#d91c3e 65%,#a60d2a 100%);
+  color:#fff;
+  font-size:clamp(10.5px,1.8vh,13px);
+  font-weight:1000;
+  letter-spacing:.08em;
+  text-shadow:0 1px 2px rgba(0,0,0,.45);
+  box-shadow:0 4px 0 #6b081b,0 6px 14px rgba(217,28,62,.35),inset 0 1px 0 rgba(255,255,255,.45);
+  cursor:pointer;
+  transition:transform .08s,box-shadow .08s,filter .12s;
+}
+.stop-button:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+.stop-button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #6b081b}
+.stop-button.hot-stop{border-color:#fff099;background:linear-gradient(180deg,#ffe066,#ff6a00 58%,#d91c3e);box-shadow:0 4px 0 #7a190a,0 0 22px rgba(255,140,40,.85);animation:hotStopPulse .32s ease-in-out infinite alternate}
+.stop-button:disabled{cursor:default;border-color:rgba(255,255,255,.15);background:linear-gradient(180deg,#3d3554,#251f38);color:rgba(255,255,255,.35);box-shadow:0 2px 0 #141022;text-shadow:none}
+
+/* ============ CONTROL DECK ============ */
+.control-deck{
+  flex:0 0 auto;
+  display:grid;
+  grid-template-columns:68px minmax(0,1fr) 68px;
+  align-items:center;
+  gap:8px;
+  margin-top:8px;
+}
+.peka-lamp{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:52px;border-radius:12px;
+  border:2px solid rgba(208,110,255,.22);
+  background:radial-gradient(circle,#241736,#0c0714);
+  color:rgba(240,210,255,.34);
+  font-size:9px;font-weight:1000;letter-spacing:.05em;text-align:center;line-height:1.12;
+  transition:all .12s;user-select:none;
+}
+.peka-lamp strong{font-size:12px}
+.peka-lamp.peka-lit{
+  border-color:#f3b5ff;
+  background:radial-gradient(circle,#ff80ea 0%,#b824ff 52%,#3c0663 100%);
+  color:#fff;text-shadow:0 0 10px #fff,0 0 20px #ff9df0;
+  box-shadow:0 0 18px #d44dff,0 0 38px rgba(212,77,255,.9),inset 0 0 14px rgba(255,255,255,.6);
+  animation:pekaShimmer .3s ease-in-out infinite alternate;
+}
+
+.spin-wrap{text-align:center}
+.horyu-tag{
+  display:inline-block;
+  margin-bottom:3px;
+  padding:1px 9px;
+  border-radius:999px;
+  font-size:9.5px;
+  font-weight:1000;
+  letter-spacing:.06em;
+  background:rgba(255,255,255,.08);
+  color:var(--muted);
+}
+.horyu-tag.h-blue{background:rgba(50,170,255,.22);color:#8ce0ff;border:1px solid rgba(79,200,255,.5)}
+.horyu-tag.h-green{background:rgba(60,245,160,.2);color:#9affcf;border:1px solid rgba(61,245,167,.55)}
+.horyu-tag.h-red{background:rgba(255,42,85,.28);color:#ffccd6;border:1px solid rgba(255,42,85,.8);box-shadow:0 0 12px rgba(255,42,85,.45)}
+.horyu-tag.h-rainbow{background:linear-gradient(90deg,#ff3b8d,#ffd166,#3df5a7,#4ff0ff,#c05aff);color:#1b0c29;box-shadow:0 0 14px rgba(255,209,102,.7)}
+
+.spin-button{
+  width:100%;
+  padding:10px 10px;
+  border:2px solid rgba(255,245,200,.75);
+  border-radius:999px;
+  color:#261626;
+  background:linear-gradient(180deg,#fff0a6 0%,#ffc947 52%,#f08c00 100%);
+  box-shadow:0 5px 0 #9e5700,0 10px 20px rgba(255,165,0,.35),inset 0 2px 0 rgba(255,255,255,.65);
+  cursor:pointer;
+  font-size:clamp(12px,2.3vw,16px);
+  font-weight:1000;
+  letter-spacing:.03em;
+  white-space:nowrap;
+  transition:transform .1s,box-shadow .1s,filter .15s,background .25s;
+}
+.spin-button.h-blue{color:#fff;border-color:#a8ecff;background:linear-gradient(180deg,#6be1ff 0%,#1496e8 55%,#0a5ea8 100%);box-shadow:0 5px 0 #06386b,0 0 22px rgba(40,180,255,.55);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.spin-button.h-green{color:#0a291b;border-color:#b8ffe0;background:linear-gradient(180deg,#8effc8 0%,#26d983 55%,#0e9e5b 100%);box-shadow:0 5px 0 #076338,0 0 24px rgba(45,235,145,.55)}
+.spin-button.h-red{color:#fff;border-color:#ffc4d0;background:linear-gradient(180deg,#ff6b8b 0%,#ff1a4b 52%,#b50028 100%);box-shadow:0 5px 0 #6e0018,0 0 30px rgba(255,30,75,.85);text-shadow:0 1px 3px rgba(0,0,0,.45);animation:redButtonPulse .55s ease-in-out infinite alternate}
+.spin-button.h-rainbow{color:#fff;border-color:#fff;background:linear-gradient(120deg,#ff2a85,#ffae00,#2ee696,#2cc9ff,#b64dff,#ff2a85);background-size:240% 240%;box-shadow:0 5px 0 #591b80,0 0 34px rgba(255,140,220,.9);text-shadow:0 2px 4px rgba(0,0,0,.55);animation:rainbowFlow 1.6s linear infinite}
+.spin-button.roulette-ready{color:#fff;border-color:#fff6b3;background:linear-gradient(135deg,#ff2a55,#ff9f1c 50%,#c05aff);box-shadow:0 5px 0 #6e0d38,0 0 34px rgba(255,140,60,.95);animation:redButtonPulse .45s ease-in-out infinite alternate}
+.spin-button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.spin-button:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.5)}
+.spin-button:disabled{cursor:default;opacity:.5;animation:none}
+
+.rush-meter{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:52px;padding:3px;border-radius:12px;
+  border:2px solid rgba(255,255,255,.12);
+  background:linear-gradient(180deg,#18122b,#0b0714);
+  text-align:center;
+}
+.rush-meter-label{font-size:7.5px;font-weight:1000;color:var(--muted);letter-spacing:.03em}
+.rush-dots{display:flex;gap:3px;margin-top:5px}
+.rush-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);transition:all .2s}
+.rush-dot.charged{background:linear-gradient(135deg,#ffd166,#ff5e3a);box-shadow:0 0 9px rgba(255,140,55,.8);border-color:#ffe599}
+.rush-pct{
+  font-family:"Consolas","Courier New",monospace;
+  font-size:13px;
+  font-weight:1000;
+  color:var(--muted);
+  margin-top:2px;
+  line-height:1.1;
+}
+.rush-pct.lv1{color:#4ff0ff;text-shadow:0 0 8px rgba(79,240,255,.6)}
+.rush-pct.lv2{color:#ffd166;text-shadow:0 0 8px rgba(255,209,102,.7)}
+.rush-pct.lv3{color:#ff7b3b;text-shadow:0 0 10px rgba(255,123,59,.85)}
+.rush-pct.lv4{color:#ff2a55;text-shadow:0 0 12px rgba(255,42,85,.95)}
+.rush-meter.in-rush{border-color:#ff5478;background:linear-gradient(180deg,rgba(255,42,85,.35),rgba(120,10,45,.55));box-shadow:0 0 16px rgba(255,42,85,.55)}
+.rush-meter.in-rush .rush-meter-label{color:#ffd6e0}
+.rush-count-big{font-size:15px;font-weight:1000;color:#ffe066;text-shadow:0 0 10px rgba(255,200,50,.8);line-height:1.1;margin-top:2px}
+
+/* ============ 8-SHOP AREA SHARE RACE BOARD (ALWAYS VISIBLE IN 1 SCREEN) ============ */
+.race-board{
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  padding:8px 10px 9px;
+  border-radius:18px;
+  border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(180deg,rgba(30,24,52,.94),rgba(17,13,31,.98));
+  box-shadow:0 12px 30px rgba(0,0,0,.45);
+}
+.race-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  margin-bottom:6px;
+}
+.race-head h2{margin:0;font-size:12px;letter-spacing:.03em;white-space:nowrap}
+.race-head span{color:var(--muted);font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.share-bar-wrap{
+  margin-bottom:7px;
+  padding:2px;
+  border-radius:10px;
+  background:#090612;
+  border:1px solid rgba(255,255,255,.14);
+}
+.share-bar{
+  display:flex;
+  height:18px;
+  width:100%;
+  border-radius:7px;
+  overflow:hidden;
+  background:rgba(255,255,255,.06);
+}
+.share-seg{
+  display:flex;align-items:center;justify-content:center;min-width:0;height:100%;
+  font-size:9.5px;font-weight:1000;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);
+  overflow:hidden;white-space:nowrap;
+  transition:width .45s cubic-bezier(.2,1.15,.32,1);
+}
+.share-empty{width:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:9.5px;font-weight:900}
+
+/* Mobile: Compact 4x2 Grid so all 8 shops fit cleanly in ~112px height */
+.shops{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px;
+}
+.shop-card{
+  position:relative;
+  min-width:0;
+  padding:5px 6px 5px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.11);
+  background:rgba(255,255,255,.045);
+  transition:border-color .18s,background .18s,box-shadow .18s,transform .16s;
+}
+.shop-card.gain-flash{border-color:rgba(255,209,102,.88);background:rgba(255,209,102,.16);transform:translateY(-2px)}
+.shop-card.bonus-flash{border-color:#eb9eff;background:linear-gradient(145deg,rgba(208,110,255,.3),rgba(255,209,102,.22));box-shadow:0 0 18px rgba(208,110,255,.55);transform:scale(1.04)}
+.shop-card.leader{border-color:rgba(255,209,102,.82);background:linear-gradient(145deg,rgba(255,209,102,.16),rgba(255,120,60,.1));box-shadow:0 0 12px rgba(255,190,60,.25)}
+.shop-crown{
+  position:absolute;top:-6px;right:4px;display:none;
+  padding:0 5px;border-radius:999px;
+  background:linear-gradient(90deg,#ffd166,#ff8c2b);color:#23121c;
+  font-size:7.5px;font-weight:1000;line-height:1.4;
+}
+.shop-card.leader .shop-crown{display:inline-block}
+.shop-top{display:flex;align-items:center;gap:3px;min-width:0;margin-bottom:2px}
+.shop-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.shop-emoji{font-size:13px;line-height:1;flex-shrink:0}
+.shop-name{font-size:9.5px;font-weight:1000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop-metrics{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.shop-pt{font-family:"Consolas","Courier New",monospace;font-size:9px;font-weight:900;color:var(--muted)}
+.shop-pct{font-family:"Consolas","Courier New",monospace;font-size:11.5px;font-weight:1000;color:var(--gold)}
+.shop-mini-track{height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.shop-mini-fill{height:100%;width:0%;border-radius:inherit;transition:width .42s cubic-bezier(.2,1.15,.32,1)}
+
+.board-footer-info{
+  display:none;
+}
+
+/* ============ LIVE EVENT CHAT LOG ============ */
+.chat-panel{
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  margin-top:6px;
+  border-radius:11px;
+  border:1px solid rgba(255,255,255,.13);
+  background:rgba(7,5,16,.78);
+  overflow:hidden;
+}
+.chat-head{
+  flex:0 0 auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:3px 8px;
+  background:rgba(255,255,255,.05);
+  border-bottom:1px solid rgba(255,255,255,.08);
+  font-size:9.5px;
+  font-weight:1000;
+  color:var(--cyan);
+  letter-spacing:.05em;
+}
+.chat-head-right{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:var(--muted);
+  font-size:8.5px;
+}
+.chat-expand-btn{
+  padding:1px 6px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.07);
+  color:#e4dcf6;
+  font-size:8.5px;
+  font-weight:900;
+  cursor:pointer;
+}
+.chat-expand-btn:hover{background:rgba(255,255,255,.16)}
+.chat-feed{
+  height:74px;
+  overflow-y:auto;
+  padding:5px 7px;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  scroll-behavior:smooth;
+}
+.chat-feed::-webkit-scrollbar{width:4px}
+.chat-feed::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+.chat-msg{
+  display:flex;
+  align-items:flex-start;
+  gap:5px;
+  padding:4px 7px;
+  border-radius:8px;
+  border-left:3px solid rgba(175,167,201,.45);
+  background:rgba(255,255,255,.055);
+  font-size:10.5px;
+  line-height:1.35;
+  color:#efe9fc;
+  animation:chatPop .22s ease-out both;
+}
+.chat-msg.hot{
+  border-left-color:#ff2a55;
+  background:rgba(255,42,85,.15);
+  color:#ffe6ec;
+}
+.chat-msg.win{
+  border-left-color:#ffd166;
+  background:rgba(255,209,102,.15);
+  color:#fff8db;
+}
+.chat-msg.super{
+  border-left-color:#d87aff;
+  background:linear-gradient(90deg,rgba(192,90,255,.24),rgba(255,190,65,.18));
+  color:#fff;
+  font-weight:900;
+}
+.chat-msg.fever{
+  border-left-color:#ff9f1c;
+  background:rgba(255,159,28,.18);
+  color:#fff2d1;
+  font-weight:900;
+}
+.chat-msg.points{
+  border-left-color:#4ff0ff;
+  background:rgba(79,240,255,.1);
+  color:#e2fbff;
+}
+.chat-msg.sys{
+  justify-content:center;
+  border-left:0;
+  background:rgba(255,255,255,.03);
+  color:var(--muted);
+  font-size:9.5px;
+  font-weight:900;
+  padding:2px 6px;
+}
+.chat-tag{
+  flex-shrink:0;
+  padding:1px 5px;
+  border-radius:4px;
+  background:rgba(0,0,0,.45);
+  color:var(--gold);
+  font-family:"Consolas","Courier New",monospace;
+  font-size:9px;
+  font-weight:1000;
+}
+.chat-body{min-width:0;overflow-wrap:anywhere}
+
+/* Full Chat History Modal (optional tap to expand) */
+.chat-modal-card{
+  width:min(100%,520px);
+  max-height:82dvh;
+  display:flex;
+  flex-direction:column;
+  padding:16px 15px;
+  border-radius:20px;
+  border:2px solid rgba(79,240,255,.5);
+  background:linear-gradient(165deg,#20143d,#0b0718);
+  box-shadow:0 20px 55px rgba(0,0,0,.78);
+}
+.chat-modal-feed{
+  flex:1 1 auto;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding-right:4px;
+}
+.chat-modal-feed .chat-msg{font-size:12px;padding:6px 9px}
+
+.gain-pop{
+  position:absolute;top:-12px;right:4px;z-index:10;
+  padding:2px 7px;border-radius:999px;
+  background:var(--gold);color:#23132b;font-size:11px;font-weight:1000;
+  pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.45);
+  animation:popFloat 1.15s ease-out forwards;
+}
+.gain-pop.mega{top:-16px;font-size:14px;color:#fff;background:linear-gradient(135deg,#ff2a55,#ff9f1c);box-shadow:0 0 18px rgba(255,120,50,.9)}
+
+/* ============ DESKTOP WIDE 2-COLUMN 1-SCREEN LAYOUT (>= 860px) ============ */
+@media(min-width:860px){
+  .app-shell{padding:12px 18px 14px;gap:10px}
+  .main-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1.28fr) minmax(320px,0.92fr);
+    gap:14px;
+    align-items:stretch;
+  }
+  .cabinet{padding:12px 18px 14px}
+  .led-bulb{width:9px;height:9px}
+  .lcd-panel{padding:8px 12px;margin-bottom:10px}
+  .reel-stage{padding:10px 10px 12px}
+  .stop-button{padding:10px 4px;margin-top:8px}
+  .control-deck{grid-template-columns:82px minmax(0,1fr) 82px;margin-top:11px;gap:10px}
+  .peka-lamp,.rush-meter{height:60px}
+  .peka-lamp strong{font-size:14px}
+  .spin-button{padding:13px 16px;font-size:17px}
+  .race-board{padding:12px 13px 11px;min-height:0;overflow:hidden}
+  .race-head h2{font-size:15px}
+  .share-bar{height:22px}
+  .share-seg{font-size:11px}
+  .shops{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:2px}
+  .shop-card{padding:8px 9px 7px}
+  .shop-emoji{font-size:17px}
+  .shop-name{font-size:11.5px}
+  .shop-pt{font-size:10.5px}
+  .shop-pct{font-size:14px}
+  .shop-mini-track{height:5px}
+  .chat-panel{flex:1 1 auto;min-height:125px;margin-top:10px}
+  .chat-head{padding:5px 10px;font-size:11px}
+  .chat-feed{flex:1 1 auto;height:auto;padding:7px 9px;gap:5px}
+  .chat-msg{font-size:11.5px;padding:5px 8px}
+  .chat-tag{font-size:10px}
+}
+
+/* Mobile Tight Tweaks (<= 430px & Short Screens like iPhone SE 667px) */
+@media(max-width:430px){
+  .app-shell{padding:4px 6px 5px;gap:4px}
+  .top-header{flex-wrap:wrap;gap:3px}
+  .chip{padding:4px 7px;font-size:9.5px}
+  .cabinet{padding:5px 7px 6px;border-radius:16px}
+  .led-strip{padding:0 4px 3px}
+  .led-bulb{width:6px;height:6px}
+  .lcd-panel{padding:4px 7px;gap:5px;margin-bottom:4px}
+  .pat-lamp{width:26px;height:26px;font-size:11px}
+  .seg-box{padding:2px 5px}
+  .seg-val{font-size:13.5px}
+  .seg-val.mult-val{font-size:12.5px}
+  .reel-stage{padding:4px 4px 5px;border-radius:12px}
+  .reels{gap:4px}
+  .reel-column{padding:3px 3px 4px;border-radius:10px}
+  .reel-stack{gap:3px}
+  .reel{border-radius:8px}
+  .stop-button{padding:5px 2px;margin-top:4px;font-size:10px;border-radius:8px}
+  .control-deck{grid-template-columns:54px minmax(0,1fr) 54px;gap:5px;margin-top:5px}
+  .peka-lamp,.rush-meter{height:43px;border-radius:9px}
+  .peka-lamp{font-size:7.5px}
+  .peka-lamp strong{font-size:10.5px}
+  .rush-dot{width:8px;height:8px}
+  .horyu-tag{font-size:8.5px;margin-bottom:2px}
+  .spin-button{padding:7px 8px;font-size:12px}
+  .race-board{padding:5px 6px 6px;border-radius:13px}
+  .race-head{margin-bottom:4px}
+  .race-head h2{font-size:11px}
+  .race-head span{font-size:9px}
+  .share-bar-wrap{margin-bottom:4px}
+  .share-bar{height:14px}
+  .shops{gap:3.5px}
+  .shop-card{padding:3.5px 4px 3.5px;border-radius:7px}
+  .shop-dot{width:5px;height:5px}
+  .shop-emoji{font-size:11px}
+  .shop-name{font-size:8.5px}
+  .shop-pt{font-size:8px}
+  .shop-pct{font-size:10px}
+  .chat-panel{margin-top:5px}
+  .chat-feed{height:64px;padding:4px 6px;gap:3px}
+  .chat-msg{font-size:10px;padding:3px 6px}
+}
+@media(min-height:780px) and (max-width:859px){
+  .chat-feed{height:108px}
+}
+@media(max-height:720px) and (max-width:859px){
+  .reel-icon{font-size:16px;line-height:1}
+  .reel-name{font-size:8px;line-height:1.08}
+  .reel{padding:2px 2px}
+  .reel-multiplier{font-size:7.5px;padding:1px 3px}
+  .chat-feed{height:48px;padding:3px 5px}
+  .chat-msg{font-size:9.5px;padding:2px 5px;line-height:1.25}
+}
+@media(max-height:540px){
+  html,body,.app-shell{height:auto;overflow-y:auto}
+  .reel{min-height:60px}
+}
+
+/* ============ MODALS (RULES, ROULETTE, VICTORY) ============ */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:1060;display:none;place-items:center;padding:12px;
+  background:radial-gradient(circle at 50% 45%,rgba(34,14,62,.96),rgba(5,3,12,.98));
+  backdrop-filter:blur(10px);overflow-y:auto;
+}
+.modal-backdrop.show{display:grid;animation:fadeIn .18s ease both}
+
+/* Rules Modal */
+.rules-card{
+  width:min(100%,520px);
+  padding:20px 18px;
+  border-radius:22px;
+  border:2px solid rgba(255,209,102,.5);
+  background:linear-gradient(165deg,#241545,#0e091e);
+  box-shadow:0 20px 55px rgba(0,0,0,.75);
+}
+.rules-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rules-head h2{margin:0;font-size:16px;color:var(--gold)}
+.rules-close{
+  padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.08);color:#fff;font-size:12px;font-weight:900;cursor:pointer;
+}
+.rules-list{margin:0;padding-left:18px;font-size:12px;line-height:1.75;color:#dfd8f2}
+.rules-list li{margin-bottom:5px}
+.reset-btn{
+  margin-top:12px;width:100%;padding:10px;border-radius:10px;
+  border:1px solid rgba(255,80,110,.55);background:rgba(255,42,85,.18);
+  color:#ffdbe3;font-size:12px;font-weight:900;cursor:pointer;
+}
+.reset-btn:hover{background:rgba(255,42,85,.32)}
+
+/* Roulette Modal */
+.roulette-box{
+  position:relative;width:min(100%,480px);padding:15px 14px 17px;
+  border-radius:24px;border:2px solid rgba(255,209,102,.72);
+  background:linear-gradient(165deg,#241545,#0d081c);
+  box-shadow:0 0 0 5px rgba(255,209,102,.12),0 0 65px rgba(255,155,50,.42);
+  text-align:center;
+}
+.roulette-overline{display:inline-block;padding:4px 12px;border-radius:999px;background:linear-gradient(90deg,#ff2a55,#ff9f1c);color:#fff;font-size:10px;font-weight:1000;letter-spacing:.18em}
+.roulette-title{margin:8px 0 3px;font-size:clamp(19px,5vw,26px);font-weight:1000;color:#fff4d4;text-shadow:0 0 16px rgba(255,209,102,.5)}
+.roulette-sub{margin:0 0 10px;font-size:11.5px;font-weight:900;color:var(--cyan)}
+.wheel-stage{position:relative;width:min(68vw,295px);height:min(68vw,295px);margin:4px auto 10px}
+.wheel-pointer{
+  position:absolute;top:-13px;left:50%;z-index:6;transform:translateX(-50%);
+  width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid #ffd166;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.75)) drop-shadow(0 0 12px rgba(255,209,102,.9));
+  transform-origin:50% 4px;transition:transform .06s ease-out;
+}
+.wheel-pointer.tick-kick{transform:translateX(-50%) rotate(-16deg)}
+.roulette-canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 5px rgba(255,209,102,.75),0 0 0 10px rgba(255,255,255,.1),0 14px 36px rgba(0,0,0,.7)}
+.wheel-live-readout{margin:3px auto 10px;padding:5px 13px;display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);font-size:12.5px;font-weight:1000;color:#fff}
+.roulette-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-bottom:12px}
+.r-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:10px;font-weight:900}
+.r-dot{width:7px;height:7px;border-radius:50%}
+.roulette-fire-btn{
+  width:100%;padding:14px 16px;border:2px solid #fff3b0;border-radius:999px;
+  background:linear-gradient(135deg,#ff2a55,#ff9f1c);color:#fff;font-size:16px;font-weight:1000;
+  letter-spacing:.06em;text-shadow:0 1px 3px rgba(0,0,0,.45);
+  box-shadow:0 6px 0 #7c0d26,0 0 32px rgba(255,95,60,.8);cursor:pointer;
+  animation:redButtonPulse .55s ease-in-out infinite alternate;
+}
+.roulette-fire-btn.stop-ready{
+  border-color:#fff;
+  background:linear-gradient(135deg,#ff0044,#ff4d00);
+  box-shadow:0 6px 0 #66001b,0 0 42px rgba(255,20,70,1);
+  animation:redButtonPulse .28s ease-in-out infinite alternate;
+}
+.roulette-fire-btn:disabled{opacity:.55;cursor:default;animation:none}
+
+/* Victory Modal */
+.victory-modal{z-index:1180}
+.victory-card{
+  position:relative;width:min(100%,450px);padding:26px 20px 20px;border-radius:26px;
+  border:3px solid var(--gold);
+  background:radial-gradient(circle at 50% 0%,rgba(255,209,102,.28),transparent 60%),linear-gradient(160deg,#2a1b4a,#140c26);
+  box-shadow:0 0 0 6px rgba(255,209,102,.15),0 0 60px rgba(255,180,60,.45);
+  text-align:center;animation:victoryPop .5s cubic-bezier(.16,1.45,.32,1) both;
+}
+.victory-badge{display:inline-block;padding:5px 14px;border-radius:999px;background:linear-gradient(90deg,#ffd166,#ff8c42);color:#241226;font-size:11px;font-weight:1000;letter-spacing:.14em}
+.victory-icon{margin:12px 0 4px;font-size:70px;line-height:1;filter:drop-shadow(0 6px 18px rgba(255,209,102,.5));animation:iconBounce 1.1s ease-in-out infinite alternate}
+.victory-shop{margin:4px 0 8px;font-size:clamp(28px,7.5vw,42px);font-weight:1000;background:linear-gradient(180deg,#fff,#ffe082);-webkit-background-clip:text;background-clip:text;color:transparent}
+.victory-reason{margin:0 0 14px;color:#e8e0f7;font-size:13px;line-height:1.65}
+.victory-stats{display:flex;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.v-stat{padding:5px 11px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:11px;font-weight:900;color:var(--gold)}
+.victory-close{width:100%;padding:13px 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#ffe27a,#ff9f1c);color:#251428;font-size:15px;font-weight:1000;letter-spacing:.06em;box-shadow:0 5px 0 #9e5600;cursor:pointer}
+.victory-close:active{transform:translateY(3px);box-shadow:0 2px 0 #9e5600}
+
+/* ============ FULLSCREEN DOPAMINE OVERLAYS ============ */
+.screen-flash{position:fixed;inset:0;z-index:1120;pointer-events:none;opacity:0}
+.screen-flash.flash-red{background:radial-gradient(circle,rgba(255,40,85,.58),rgba(255,10,45,.86));animation:flashFade .7s ease-out forwards}
+.screen-flash.flash-gold{background:radial-gradient(circle,rgba(255,235,140,.62),rgba(255,165,40,.75));animation:flashFade .65s ease-out forwards}
+.screen-flash.flash-rainbow{background:linear-gradient(135deg,rgba(185,60,255,.78),rgba(255,60,150,.76),rgba(255,215,75,.8));animation:flashFade .95s ease-out forwards}
+.screen-flash.flash-white{background:rgba(255,255,255,.85);animation:flashFade .38s ease-out forwards}
+
+.confetti-layer{position:fixed;inset:0;z-index:1130;pointer-events:none;overflow:hidden}
+.confetti-piece{position:absolute;top:-14px;width:10px;height:16px;border-radius:2px;animation:confettiFall var(--dur,2.1s) cubic-bezier(.2,.7,.4,1) forwards}
+
+.cutin-banner{
+  position:fixed;top:45%;left:50%;z-index:1140;transform:translate(-50%,-50%) scale(.4);
+  width:min(94%,540px);padding:16px 20px;border-radius:20px;border:3px solid #fff3b0;
+  background:linear-gradient(135deg,#b538ff,#ff2a78 52%,#ffae19);color:#fff;text-align:center;
+  box-shadow:0 0 55px rgba(255,90,180,.9);opacity:0;pointer-events:none;
+}
+.cutin-banner.fever-style{background:linear-gradient(135deg,#ff512f,#f09819 52%,#ffd166);box-shadow:0 0 55px rgba(255,175,45,.95)}
+.cutin-banner.show{animation:burstPop 1.85s cubic-bezier(.16,1.38,.3,1) forwards}
+.cutin-sub{font-size:11px;font-weight:1000;letter-spacing:.22em;color:#fff6c2}
+.cutin-main{font-size:clamp(22px,6.4vw,42px);font-weight:1000;line-height:1.15;text-shadow:0 3px 0 rgba(0,0,0,.4),0 0 20px rgba(255,255,255,.7)}
+
+.blackout-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;background:#020205;opacity:0;visibility:hidden;pointer-events:none}
+.blackout-overlay.active{visibility:visible;opacity:1;pointer-events:auto}
+.puchun-line{width:100%;height:3px;background:#fff;box-shadow:0 0 28px #fff,0 0 55px #7cf0ff;transform:scaleX(0);opacity:0}
+.blackout-overlay.active .puchun-line{animation:puchunCollapse .36s cubic-bezier(.16,1,.3,1) forwards}
+.blackout-text{position:absolute;color:rgba(255,255,255,.12);font-size:13px;font-weight:1000;letter-spacing:.5em;animation:fadeSlow 1.1s .25s ease forwards}
+
+.event-overlay{position:fixed;inset:0;z-index:1160;display:grid;place-items:center;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;background:rgba(8,4,18,.88)}
+.event-overlay.active{visibility:visible;animation:eventCurtain 2.55s ease both}
+.event-rays{position:absolute;inset:-80%;background:repeating-conic-gradient(from 0deg,rgba(255,215,93,.28) 0deg 8deg,rgba(233,91,255,.2) 8deg 16deg,transparent 16deg 24deg);animation:raysRotate 4.2s linear infinite}
+.event-card{position:relative;width:min(92%,620px);padding:clamp(22px,6vw,48px) 18px;text-align:center;border:3px solid var(--ev-accent);border-radius:28px;background:linear-gradient(145deg,var(--ev-bg1),var(--ev-bg2) 52%,var(--ev-bg1));box-shadow:0 0 0 7px rgba(255,255,255,.12),0 0 65px var(--ev-glow),inset 0 0 35px rgba(255,255,255,.16);transform:scale(.35) rotate(-8deg);animation:eventCardPop .75s cubic-bezier(.15,1.6,.35,1) both}
+.event-overline{color:var(--ev-accent);font-size:clamp(12px,2.4vw,18px);font-weight:1000;letter-spacing:.32em;text-shadow:0 0 12px var(--ev-glow)}
+.event-big{margin:16px 0;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 18px var(--ev-accent),0 0 38px var(--ev-glow);font-size:clamp(32px,9vw,68px);font-weight:1000;line-height:1.12;animation:eventTextPop .52s .26s both}
+.event-subline{color:#fff4d4;font-size:clamp(13px,3vw,19px);font-weight:900}
+.event-sparkles{margin-top:16px;color:var(--ev-accent);font-size:clamp(18px,4vw,28px);letter-spacing:.55em;animation:sparkleBlink .4s ease-in-out infinite alternate}
+
+/* ============ KEYFRAMES ============ */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes autoPulse{from{box-shadow:0 0 8px rgba(61,245,167,.35)}to{box-shadow:0 0 18px rgba(61,245,167,.85)}}
+@keyframes stopSlam{0%{transform:translateY(-5px) scale(1.03)}100%{transform:translateY(0) scale(1)}}
+@keyframes cabSakibare{from{box-shadow:0 0 0 2px rgba(255,42,85,.4),0 0 28px rgba(255,20,70,.55),0 18px 46px rgba(0,0,0,.58)}to{box-shadow:0 0 0 4px rgba(255,90,120,.8),0 0 60px rgba(255,20,70,.95),0 18px 46px rgba(0,0,0,.58)}}
+@keyframes patSpin{from{transform:scale(.95);filter:brightness(.95)}to{transform:scale(1.12);filter:brightness(1.35)}}
+@keyframes pillBlink{from{filter:brightness(.95)}to{filter:brightness(1.25)}}
+@keyframes heartbeatBox{0%,100%{transform:scale(1)}18%{transform:scale(1.008)}36%{transform:scale(1)}54%{transform:scale(1.013)}76%{transform:scale(1)}}
+@keyframes hotReelPulse{from{box-shadow:0 0 14px rgba(255,75,45,.4)}to{box-shadow:0 0 30px rgba(255,145,45,.88)}}
+@keyframes hotStopPulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
+@keyframes tenpaiGlow{from{box-shadow:0 0 0 2px rgba(255,123,59,.35),0 0 14px rgba(255,175,65,.5)}to{box-shadow:0 0 0 4px rgba(255,220,90,.8),0 0 26px rgba(255,110,45,.95)}}
+@keyframes superPulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
+@keyframes pekaShimmer{from{filter:brightness(.95);transform:scale(.99)}to{filter:brightness(1.22);transform:scale(1.03)}}
+@keyframes redButtonPulse{from{box-shadow:0 5px 0 #6e0018,0 0 18px rgba(255,30,75,.65)}to{box-shadow:0 5px 0 #6e0018,0 0 38px rgba(255,40,85,1)}}
+@keyframes rainbowFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes popFloat{0%{opacity:0;transform:translateY(8px) scale(.7)}20%{opacity:1;transform:translateY(-6px) scale(1.16)}80%{opacity:1;transform:translateY(-16px) scale(1)}100%{opacity:0;transform:translateY(-26px) scale(.9)}}
+@keyframes flashFade{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+@keyframes puchunCollapse{0%{transform:scaleX(1) scaleY(18);opacity:1}45%{transform:scaleX(1) scaleY(1);opacity:1}100%{transform:scaleX(0) scaleY(.4);opacity:0}}
+@keyframes fadeSlow{from{opacity:0}to{opacity:.28}}
+@keyframes chatPop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes burstPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-6deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(2deg)}82%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}100%{opacity:0;transform:translate(-50%,-58%) scale(1.05)}}
+@keyframes eventCurtain{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes raysRotate{to{transform:rotate(360deg)}}
+@keyframes eventCardPop{0%{transform:scale(.35) rotate(-8deg)}65%{transform:scale(1.08) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes eventTextPop{0%{opacity:0;transform:scale(.6)}65%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes sparkleBlink{from{opacity:.55;transform:scale(.95)}to{opacity:1;transform:scale(1.08)}}
+@keyframes confettiFall{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:1}100%{transform:translate3d(var(--dx,0px),105vh,0) rotate(var(--rot,540deg));opacity:0}}
+@keyframes laserShoot{to{stroke-dashoffset:0}}
+@keyframes laserDash{to{stroke-dashoffset:-40}}
+@keyframes victoryPop{0%{opacity:0;transform:scale(.6) translateY(20px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes iconBounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.07)}}
+@keyframes shakeSm{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,1px)}}
+@keyframes shakeMd{0%,100%{transform:translate(0,0)}15%{transform:translate(-6px,3px)}30%{transform:translate(6px,-4px)}45%{transform:translate(-5px,-2px)}60%{transform:translate(5px,3px)}75%{transform:translate(-3px,1px)}}
+@keyframes shakeLg{0%,100%{transform:translate(0,0)}10%{transform:translate(-11px,5px)}20%{transform:translate(11px,-6px)}30%{transform:translate(-9px,-5px)}40%{transform:translate(9px,6px)}50%{transform:translate(-7px,3px)}65%{transform:translate(6px,-4px)}80%{transform:translate(-4px,2px)}}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+</style>
 </head>
 <body>
-  <main class="page">
-    <div class="topline">TODAY'S LUNCH &amp; DINNER</div>
-    <h1>今日のごはん、<span>運</span>に任せよう。</h1>
-    <p class="lead">スロットを回して、今日行くお店を決めよう！</p>
+<div class="screen-flash" id="screenFlash" aria-hidden="true"></div>
+<div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+<div class="cutin-banner" id="cutinBanner" aria-hidden="true">
+  <div class="cutin-sub" id="cutinSub">SUPER BONUS</div>
+  <div class="cutin-main" id="cutinMain">🔥 コンボ炸裂！！</div>
+</div>
+<div class="blackout-overlay" id="blackoutOverlay" aria-hidden="true">
+  <div class="puchun-line"></div>
+  <div class="blackout-text">FREEZE</div>
+</div>
+<div class="event-overlay" id="eventOverlay" aria-hidden="true">
+  <div class="event-rays"></div>
+  <div class="event-card">
+    <div class="event-overline" id="eventOverlayOverline">🚨 SPECIAL EVENT 🚨</div>
+    <div class="event-big" id="eventOverlayTitle">🍛 ラナ行こう！！</div>
+    <div class="event-subline" id="eventOverlaySubline">ラナの面積シェアを70%まで一気に爆上げ！！</div>
+    <div class="event-sparkles">✦ ✧ ✦ ✧ ✦</div>
+  </div>
+</div>
 
-    <section class="machine" aria-label="ごはん屋さんスロット">
-      <div class="machine-head">
-        <div class="machine-label">🍽️ GOHAN SLOT</div>
-        <div class="machine-count">全8店舗 ・ 各12.5%</div>
-      </div>
-      <div class="reels" aria-live="polite">
-        <div class="reel-wrap">
-          <p class="reel-caption">LEFT</p>
-          <div class="reel" id="reel0"><div class="reel-inner"><div class="reel-icon">🍚</div><div class="reel-name">？</div></div></div>
+<!-- 📖 RULES & RESET MODAL -->
+<div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="rules-card">
+    <div class="rules-head">
+      <h2 id="rulesTitle">📖 ルール・倍率・オート操作ガイド</h2>
+      <button class="rules-close" id="rulesClose" type="button">✕ 閉じる</button>
+    </div>
+    <ul class="rules-list">
+      <li><strong>規定7G固定バトル</strong>：7ゲームの間に各店舗のポイント（＝最終ルーレットの当たり面積）を稼ぎ、<strong>全セット必ず最終面積ルーレットで決着</strong>します。</li>
+      <li><strong>基本ポイント</strong>：通常1マス出現ごとに <strong>+5pt</strong> ／ ライン成立（横3・斜め2の計5ライン）で1ラインにつき <strong>+150pt</strong>（3マス出現＋1ラインで <code>5×3 + 150 = 165pt</code>）！</li>
+      <li><strong>特殊アイコン（×10 / ×100）</strong>：通常 96.5%・<strong>×10（3.0%）</strong>・<strong>×100（0.5%）</strong>。<br>・<strong>成立ライン上</strong>：「×10」1回につき <strong>+1,500pt</strong>、「×100」1回につき <strong>+15,000pt</strong>（複数ライン交点はライン数ぶん重複加算／×100でもコールド終了せず続行）。<br>・<strong>ライン外に出現</strong>：そのマスの出現ptが10倍／100倍になり、「×10」は <strong>+50pt（<code>5×10</code>）</strong>、「×100」は <strong>+500pt（<code>5×100</code>）</strong> 加算！</li>
+      <li><strong>🔥 コンボ倍率＆計算式</strong>：連続ライン成立で全店の獲得ポイントが <strong>2連 1.5倍（×1.5）→ 3連 2倍（×2）→ 4連以上 3倍（×3）</strong> にアップ！<br>・計算式：<code>獲得pt = (5×出現数 + 150×ライン数 + 特殊ボーナス計) × コンボ倍率</code>（小数第1位は四捨五入）<br>・例（3マス・1ライン・ライン上「×100」1回・4連コンボ）：<code>(5×3 + 150 + 15,000) × 3 = 15,165 × 3 = 45,495pt</code></li>
+      <li><strong>🔥 腹ペコRUSH（高確3G）</strong>：2回目以降の回転から突入チャンス！ライン不成立が続くほど次ゲーム突入確率が上昇（<strong>1連ハズレ 20% → 2連 45% → 3連 75% → 4連 100%</strong>）。突入中はライン成立率 1/2・特殊アイコン出現率2倍！</li>
+      <li><strong>🌈 保留変化（2G目〜）</strong>：2回目の回転からボタン色が変化（青 ＜ 緑 ＜ 赤 ＜ 虹は確定）。1回目は通常表示固定。</li>
+      <li><strong>🎡 最終面積ルーレット（自分のタイミングでSTOP！）</strong>：7G終了で必ず突入！ポイント比率＝当選面積の円盤を回し、<strong>自分の好きなタイミングでSTOPボタン</strong>を押して決着（シェア8%未満の大穴的中でジャイアントキリング演出！）。</li>
+      <li><strong>🎉 全8店舗スペシャルイベント（約1/30）</strong>：開始前抽選。当選時は強制終了せず、通常加算後に <strong>目標値 = 他店合計 × 7/3</strong>（四捨五入）まで補正加算して対象店舗のシェアを約70%まで爆上げして続行！</li>
+      <li><strong>🤖 スロット自動停止モード（初期ON・1回ごと続行）</strong>：上部の <code>🤖 オート</code> がON（デフォルト）のときはスロットの <strong>STOP 1・2・3 を自動で停止</strong>します（1ゲームごとに「▶️ 続行」ボタンを押して進行・OFFで完全手動STOP）。</li>
+      <li><strong>PCショートカット</strong>：<code>Space</code> でスピン／続行／ルーレット開始＆STOP、<code>1 / 2 / 3</code>（または <code>A / S / D</code>）で各列STOP。</li>
+    </ul>
+    <button class="reset-btn" id="manualResetBtn" type="button">🔄 現在のセットを初期状態（7G・0pt）にリセット</button>
+  </div>
+</div>
+
+<!-- 💬 FULL CHAT LOG MODAL -->
+<div class="modal-backdrop" id="chatModal" role="dialog" aria-modal="true" aria-labelledby="chatModalTitle">
+  <div class="chat-modal-card">
+    <div class="rules-head">
+      <h2 id="chatModalTitle">💬 ライブ実況ログ（全履歴）</h2>
+      <button class="rules-close" id="chatModalClose" type="button">✕ 閉じる</button>
+    </div>
+    <div class="chat-modal-feed" id="chatModalFeed"></div>
+  </div>
+</div>
+
+<!-- 🎡 FINAL DESTINY AREA ROULETTE MODAL -->
+<div class="modal-backdrop" id="rouletteModal" role="dialog" aria-modal="true" aria-labelledby="rouletteTitle">
+  <div class="roulette-box">
+    <span class="roulette-overline">🎡 FINAL DESTINY ROULETTE 🎡</span>
+    <h2 class="roulette-title" id="rouletteTitle">運命の最終面積ルーレット！</h2>
+    <p class="roulette-sub" id="rouletteSub">7G決着！面積比率そのままのガチ一発抽選！</p>
+    <div class="wheel-stage">
+      <div class="wheel-pointer" id="wheelPointer"></div>
+      <canvas class="roulette-canvas" id="rouletteCanvas" width="680" height="680"></canvas>
+    </div>
+    <div class="wheel-live-readout" id="wheelReadout">🎯 針の位置：準備完了！</div>
+    <div class="roulette-legend" id="rouletteLegend"></div>
+    <button class="roulette-fire-btn" id="rouletteFireBtn" type="button">🔥 運命のルーレットを回す！！</button>
+  </div>
+</div>
+
+<!-- 🏆 VICTORY MODAL -->
+<div class="modal-backdrop victory-modal" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryShop">
+  <div class="victory-card">
+    <div class="victory-badge" id="victoryBadge">🏆 TODAY'S DESTINATION 🏆</div>
+    <div class="victory-icon" id="victoryIcon">🍛</div>
+    <h2 class="victory-shop" id="victoryShop">ラナ</h2>
+    <p class="victory-reason" id="victoryReason">最終ルーレットを制して行き先決定！</p>
+    <div class="victory-stats" id="victoryStats"></div>
+    <button class="victory-close" id="victoryClose" type="button">🎰 新しいセット（7G）を始める！</button>
+  </div>
+</div>
+
+<!-- ============ MAIN 1-SCREEN APP ============ -->
+<div class="app-shell">
+  <header class="top-header">
+    <div class="brand">
+      <span class="brand-badge">SLOT EX</span>
+      <h1 class="brand-title">今日のごはんスロット</h1>
+    </div>
+    <div class="custom-chips" aria-label="設定と操作">
+      <button class="chip chip-auto active" id="autoToggle" type="button" aria-pressed="true">🤖 オート ON</button>
+      <button class="chip active" id="soundToggle" type="button" aria-pressed="true">🔊 音</button>
+      <button class="chip chip-red active" id="sakibareToggle" type="button" aria-pressed="true">🚨 先バレ</button>
+      <button class="chip chip-peka active" id="pekaToggle" type="button" aria-pressed="true">💡 ペカ</button>
+      <button class="chip" id="rulesOpenBtn" type="button" title="ルール・リセット">📖</button>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <!-- LEFT / TOP: SLOT CABINET -->
+    <section class="cabinet" id="cabinet" aria-label="ごはん屋さんスロット筐体">
+      <div class="led-strip" id="ledStrip" aria-hidden="true"></div>
+
+      <div class="lcd-panel">
+        <div class="pat-lamp" id="patLamp" title="先バレパトランプ">🚨</div>
+        <div class="lcd-center">
+          <div class="lcd-mode-row">
+            <span class="mode-pill" id="modePill">規定7Gバトル</span>
+            <span class="mode-pill combo" id="comboPill" style="display:none">🔥 2 COMBO ×1.5</span>
+            <span class="mode-pill" id="horyuHintPill">5 LINES</span>
+          </div>
+          <div class="lcd-ticker" id="lcdTicker">7Gで面積を奪い合え！連続成立のコンボ倍率＆最終ルーレットで決着！</div>
         </div>
-        <div class="reel-wrap">
-          <p class="reel-caption">CENTER</p>
-          <div class="reel" id="reel1"><div class="reel-inner"><div class="reel-icon">🍚</div><div class="reel-name">？</div></div></div>
-        </div>
-        <div class="reel-wrap">
-          <p class="reel-caption">RIGHT</p>
-          <div class="reel" id="reel2"><div class="reel-inner"><div class="reel-icon">🍚</div><div class="reel-name">？</div></div></div>
+        <div class="lcd-stats">
+          <div class="seg-box" id="remainSegBox">
+            <span class="seg-label">残りG</span>
+            <span class="seg-val" id="remainCounter">7</span>
+          </div>
+          <div class="seg-box" id="multSegBox">
+            <span class="seg-label">現在倍率</span>
+            <span class="seg-val mult-val" id="multCounter">×1</span>
+          </div>
         </div>
       </div>
-      <div class="payline">▼ WINNING LINE ▼</div>
-      <div class="lever-area">
-        <button class="spin-button" id="spinButton" type="button">🎰 スロットを回す！</button>
+
+      <div class="reel-stage" id="reelStage">
+        <div class="reel-toast" id="reelToast" aria-live="polite"></div>
+        <svg class="payline-svg" id="paylineSvg" viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="reels" id="reels" aria-live="polite">
+          <div class="reel-column" data-column="0">
+            <div class="reel-stack">
+              <div class="reel" id="reel0"></div>
+              <div class="reel" id="reel3"></div>
+              <div class="reel" id="reel6"></div>
+            </div>
+            <button class="stop-button" data-stop="0" disabled>STOP 1</button>
+          </div>
+          <div class="reel-column" data-column="1">
+            <div class="reel-stack">
+              <div class="reel" id="reel1"></div>
+              <div class="reel" id="reel4"></div>
+              <div class="reel" id="reel7"></div>
+            </div>
+            <button class="stop-button" data-stop="1" disabled>STOP 2</button>
+          </div>
+          <div class="reel-column" data-column="2">
+            <div class="reel-stack">
+              <div class="reel" id="reel2"></div>
+              <div class="reel" id="reel5"></div>
+              <div class="reel" id="reel8"></div>
+            </div>
+            <button class="stop-button" data-stop="2" disabled>STOP 3</button>
+          </div>
+        </div>
       </div>
-      <p class="button-note" id="buttonNote">中央に止まったお店が、今日の行き先！</p>
-      <section class="result" id="result" aria-live="polite">
-        <div class="result-badge" id="resultBadge">TODAY'S SHOP</div>
-        <h2 id="resultTitle">今日のお店は…</h2>
-        <p id="resultMessage">運命のお店が決まりました！</p>
-      </section>
+
+      <div class="control-deck">
+        <div class="peka-lamp" id="pekaLamp" aria-live="polite">
+          <span>GO! GO!</span>
+          <strong>満腹</strong>
+        </div>
+
+        <div class="spin-wrap">
+          <div class="horyu-tag" id="horyuTag">保留：通常</div>
+          <button class="spin-button" id="spinButton" type="button">🎰 レバーON！（残り7G）</button>
+        </div>
+
+        <div class="rush-meter" id="rushMeter" title="ハズレが続くほど次Gの腹ペコRUSH突入確率アップ！">
+          <span class="rush-meter-label" id="rushMeterLabel">RUSH期待</span>
+          <div class="rush-dots" id="rushDots">
+            <span class="rush-pct">0%</span>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="restaurant-section">
-      <div class="section-heading">
-        <h2>🎯 スロットの候補</h2>
-        <span>この8店舗から抽選</span>
+    <!-- RIGHT / BOTTOM: LIVE AREA SHARE BOARD -->
+    <section class="race-board" aria-label="8店舗面積シェア争奪ボード">
+      <div class="race-head">
+        <h2>📊 ルーレット面積シェア</h2>
+        <span id="totalPtLabel">計 0 pt ／ 残り7G</span>
+      </div>
+      <div class="share-bar-wrap">
+        <div class="share-bar" id="shareBar">
+          <div class="share-empty">スピンして各お店のルーレット面積を奪い合おう！</div>
+        </div>
       </div>
       <div class="shops" id="shopList"></div>
-      <p class="footnote">3つ揃いは大当たり、2つ揃いはリーチ！<br>どんな出目でも、中央のリールのお店に決定します。</p>
+
+      <div class="chat-panel" aria-label="ライブ実況チャットログ">
+        <div class="chat-head">
+          <span>💬 ライブ実況ログ</span>
+          <div class="chat-head-right">
+            <span>最新が上から追加</span>
+            <button class="chat-expand-btn" id="chatExpandBtn" type="button">拡大</button>
+          </div>
+        </div>
+        <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
+      </div>
     </section>
   </main>
+</div>
 
-  <script>
-    const shops = [
-      { name: "ラナ", icon: "🍛" },
-      { name: "おかん", icon: "🍚" },
-      { name: "新居", icon: "🍱" },
-      { name: "とりのすけ", icon: "🍗" },
-      { name: "グリルトミー", icon: "🥩" },
-      { name: "韓丼", icon: "🌶️" },
-      { name: "かいゆう亭", icon: "🍣" },
-      { name: "べリグ", icon: "🍽️" }
-    ];
+<script>
+/* ---------------- Core Data & Constants ---------------- */
+const shops=[
+  {name:"ラナ",icon:"🍛",color:"#f59e0b",color2:"#b45309",eventName:"ラナ行こう",eventTitle:"🍛 ラナ行こう！！",eventSub:"スパイスが呼んでいる…！ラナのシェアを70%まで一気に爆上げ！！",theme:{bg1:"#35174f",bg2:"#6f1f6f",accent:"#ffe18a",glow:"rgba(255,194,80,.82)"}},
+  {name:"おかん",icon:"🍚",color:"#fb7185",color2:"#be123c",eventName:"おかん行こう",eventTitle:"🍚 おかん行こう！！",eventSub:"ほっこりフィーバー！おかんのシェアを70%まで一気に爆上げ！！",theme:{bg1:"#4a2210",bg2:"#8f4219",accent:"#ffdf8e",glow:"rgba(255,168,76,.82)"}},
+  {name:"新居",icon:"🍱",color:"#10b981",color2:"#047857",eventName:"新居行こう",eventTitle:"🍱 新居行こう！！",eventSub:"新居フィーバー突入！新居のシェアを70%まで一気に爆上げ！！",theme:{bg1:"#0f3b36",bg2:"#1b6e5c",accent:"#9bf6cf",glow:"rgba(118,232,190,.8)"}},
+  {name:"かいゆう亭",icon:"🍣",color:"#06b6d4",color2:"#0e7490",eventName:"かいゆう亭行こう",eventTitle:"🍣 かいゆう亭行こう！！",eventSub:"大漁フィーバー！！かいゆう亭のシェアを70%まで一気に爆上げ！！",theme:{bg1:"#0d2a4d",bg2:"#19568a",accent:"#8ff3ff",glow:"rgba(118,232,239,.85)"}},
+  {name:"とりのすけ",icon:"🍗",color:"#f97316",color2:"#c2410c",eventName:"とりのすけ行こう",eventTitle:"🍗 とりのすけ行こう！！",eventSub:"ジューシー爆上げ！とりのすけのシェアを70%まで一気に爆上げ！！",theme:{bg1:"#4f1616",bg2:"#96301b",accent:"#ffd275",glow:"rgba(255,120,65,.84)"}},
+  {name:"グリルトミー",icon:"🥩",color:"#ef4444",color2:"#991b1b",eventName:"グリルトミー行こう",eventTitle:"🥩 グリルトミー行こう！！",eventSub:"肉フェス開幕！！グリルトミーのシェアを70%まで一気に爆上げ！！",theme:{bg1:"#4a1023",bg2:"#8c1b3a",accent:"#ffcf7d",glow:"rgba(255,88,125,.84)"}},
+  {name:"べリグ",icon:"🍽️",color:"#a855f7",color2:"#6b21a8",eventName:"べリグ行こう",eventTitle:"🍽️ べリグ行こう！！",eventSub:"VERY GOOD炸裂！！べリグのシェアを70%まで一気に爆上げ！！",theme:{bg1:"#471342",bg2:"#942173",accent:"#ffe58f",glow:"rgba(255,113,180,.85)"}},
+  {name:"韓丼",icon:"🌶️",color:"#ec4899",color2:"#9d174d",eventName:"韓丼行こう",eventTitle:"🌶️ 韓丼行こう！！",eventSub:"旨辛ボルテージMAX！！韓丼のシェアを70%まで一気に爆上げ！！",theme:{bg1:"#520d17",bg2:"#a8192e",accent:"#ffdf6b",glow:"rgba(255,60,85,.88)"}}
+];
 
-    const reels = [0, 1, 2].map(index => document.getElementById(`reel${index}`));
-    const spinButton = document.getElementById("spinButton");
-    const buttonNote = document.getElementById("buttonNote");
-    const result = document.getElementById("result");
-    const resultBadge = document.getElementById("resultBadge");
-    const resultTitle = document.getElementById("resultTitle");
-    const resultMessage = document.getElementById("resultMessage");
-    const shopList = document.getElementById("shopList");
-    let spinning = false;
+const LEGACY_SHOP_ORDER=["ラナ","おかん","新居","とりのすけ","グリルトミー","韓丼","かいゆう亭","べリグ"];
 
-    function randomShop() {
-      return shops[Math.floor(Math.random() * shops.length)];
+const winningLines=[
+  {name:"上段横1列",cells:[0,1,2]},
+  {name:"中段横1列",cells:[3,4,5]},
+  {name:"下段横1列",cells:[6,7,8]},
+  {name:"左上から右下の斜め1列",cells:[0,4,8]},
+  {name:"右上から左下の斜め1列",cells:[2,4,6]}
+];
+
+const TOTAL_GAMES=7;
+const PT_PER_CELL=5;
+const PT_PER_LINE=150;
+const PT_LINE_X10=1500;
+const PT_OUTSIDE_X10=50;
+const PT_LINE_X100=15000;
+const PT_OUTSIDE_X100=500;
+const GIANT_KILLING_SHARE=8;
+
+const BASE_MULTIPLIER_10_CHANCE=0.03;
+const BASE_MULTIPLIER_100_CHANCE=0.005;
+const BASE_LINE_WIN_CHANCE=1/3;
+const RUSH_LINE_WIN_CHANCE=0.5;
+const RUSH_MULTIPLIER_BOOST=2;
+// 連続ライン不成立数に応じた次Gの腹ペコRUSH突入確率 (2G目から発生可能)
+const RUSH_CHANCE_BY_MISS=[0,0.20,0.45,0.75,1.0];
+const RUSH_GAMES_DURATION=3;
+const EVENT_CHANCE=1/30;
+const EVENT_TARGET_SHARE=0.7;
+const FREEZE_EVENT_RATE=0.42;
+const REVERSAL_RATE=0.18;
+const NORMAL_SPIN_MS=68;
+const HOT_SPIN_MS=195;
+const LED_COUNT=18;
+
+const STORAGE_KEY="gohan-slot-game-data-v24";
+const LEGACY_STORAGE_KEYS=[
+  "gohan-slot-game-data-v23",
+  "gohan-slot-game-data-v22",
+  "gohan-slot-game-data-v21",
+  "gohan-slot-game-data-v20",
+  "gohan-slot-game-data-v19",
+  "gohan-slot-game-data-v18",
+  "gohan-slot-game-data-v17",
+  "gohan-slot-game-data-v16",
+  "gohan-slot-game-data-v15",
+  "gohan-slot-game-data-v14",
+  "gohan-slot-game-data-v13",
+  "gohan-slot-game-data-v12",
+  "gohan-slot-game-data-v11",
+  "gohan-slot-game-data-v10",
+  "gohan-slot-game-data-v9",
+  "gohan-slot-game-data-v5",
+  "gohan-slot-game-data-v4",
+  "gohan-slot-event-data-v2"
+];
+const MAX_CHAT_LOGS=60;
+
+/* ---------------- DOM Refs ---------------- */
+const cabinetEl=document.getElementById("cabinet");
+const ledStrip=document.getElementById("ledStrip");
+const patLamp=document.getElementById("patLamp");
+const modePill=document.getElementById("modePill");
+const comboPill=document.getElementById("comboPill");
+const horyuHintPill=document.getElementById("horyuHintPill");
+const lcdTicker=document.getElementById("lcdTicker");
+const remainSegBox=document.getElementById("remainSegBox");
+const remainCounterEl=document.getElementById("remainCounter");
+const multSegBox=document.getElementById("multSegBox");
+const multCounterEl=document.getElementById("multCounter");
+const reelStage=document.getElementById("reelStage");
+const reelToast=document.getElementById("reelToast");
+const paylineSvg=document.getElementById("paylineSvg");
+const reelEls=Array.from({length:9},(_,i)=>document.getElementById(`reel${i}`));
+const reelColumns=Array.from(document.querySelectorAll(".reel-column"));
+const stopButtons=Array.from(document.querySelectorAll("[data-stop]"));
+const pekaLamp=document.getElementById("pekaLamp");
+const horyuTag=document.getElementById("horyuTag");
+const spinButton=document.getElementById("spinButton");
+const rushMeter=document.getElementById("rushMeter");
+const rushMeterLabel=document.getElementById("rushMeterLabel");
+const rushDots=document.getElementById("rushDots");
+const totalPtLabel=document.getElementById("totalPtLabel");
+const shareBar=document.getElementById("shareBar");
+const shopList=document.getElementById("shopList");
+const chatFeed=document.getElementById("chatFeed");
+const chatExpandBtn=document.getElementById("chatExpandBtn");
+const chatModal=document.getElementById("chatModal");
+const chatModalClose=document.getElementById("chatModalClose");
+const chatModalFeed=document.getElementById("chatModalFeed");
+
+const autoToggle=document.getElementById("autoToggle");
+const soundToggle=document.getElementById("soundToggle");
+const sakibareToggle=document.getElementById("sakibareToggle");
+const pekaToggle=document.getElementById("pekaToggle");
+const rulesOpenBtn=document.getElementById("rulesOpenBtn");
+const rulesModal=document.getElementById("rulesModal");
+const rulesClose=document.getElementById("rulesClose");
+const manualResetBtn=document.getElementById("manualResetBtn");
+
+const screenFlash=document.getElementById("screenFlash");
+const confettiLayer=document.getElementById("confettiLayer");
+const cutinBanner=document.getElementById("cutinBanner");
+const cutinSub=document.getElementById("cutinSub");
+const cutinMain=document.getElementById("cutinMain");
+const blackoutOverlay=document.getElementById("blackoutOverlay");
+const eventOverlay=document.getElementById("eventOverlay");
+const eventOverlayOverline=document.getElementById("eventOverlayOverline");
+const eventOverlayTitle=document.getElementById("eventOverlayTitle");
+const eventOverlaySubline=document.getElementById("eventOverlaySubline");
+
+const rouletteModal=document.getElementById("rouletteModal");
+const rouletteTitle=document.getElementById("rouletteTitle");
+const rouletteSub=document.getElementById("rouletteSub");
+const wheelPointer=document.getElementById("wheelPointer");
+const rouletteCanvas=document.getElementById("rouletteCanvas");
+const wheelReadout=document.getElementById("wheelReadout");
+const rouletteLegend=document.getElementById("rouletteLegend");
+const rouletteFireBtn=document.getElementById("rouletteFireBtn");
+
+const victoryModal=document.getElementById("victoryModal");
+const victoryBadge=document.getElementById("victoryBadge");
+const victoryIcon=document.getElementById("victoryIcon");
+const victoryShop=document.getElementById("victoryShop");
+const victoryReason=document.getElementById("victoryReason");
+const victoryStats=document.getElementById("victoryStats");
+const victoryClose=document.getElementById("victoryClose");
+
+let ledBulbs=[];
+let ledTimer=null;
+let ledStep=0;
+
+let autoPlay=true;
+let autoTimer=null;
+let toastTimer=null;
+
+let spinning=false;
+let frozen=false;
+let reversing=false;
+let rouletteState="idle"; // "idle" | "spinning" | "braking" | "done"
+let rouletteRaf=null;
+let rouletteSlices=[];
+let wheelRotation=0;
+let rouletteLastSliceIndex=-1;
+let rouletteLastFrameTime=0;
+let rouletteBrakeStartRot=0;
+let rouletteBrakeFinalRot=0;
+let rouletteBrakeStartTime=0;
+let rouletteBrakeDuration=0;
+const ROULETTE_SPIN_SPEED=14.2; // rad/s (fast enough to prevent sniping, smooth visual spin)
+const ROULETTE_BRAKE_POWER=3.2;
+let targetBoard=[];
+let displayBoard=[];
+let currentSpinPlan=null;
+let nextSpinPlan=null;
+let columnTimers=[null,null,null];
+let stoppedColumns=[false,false,false];
+let heartbeatTimer=null;
+let spinTickTimer=null;
+let spinTickStep=0;
+let eventOverlayTimer=null;
+let gameData=loadGameData();
+
+/* ---------------- Hall-Grade Flashy Web Audio Synth Engine ---------------- */
+const Sound={
+  ctx:null,
+  master:null,
+  comp:null,
+  delayNode:null,
+  noiseBuf:null,
+  ensure(){
+    if(!gameData.settings.sound)return null;
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return null;
+    if(!this.ctx){
+      this.ctx=new AudioCtx();
+      this.comp=this.ctx.createDynamicsCompressor();
+      this.comp.threshold.value=-14;
+      this.comp.knee.value=18;
+      this.comp.ratio.value=6;
+      this.comp.attack.value=0.003;
+      this.comp.release.value=0.14;
+
+      this.master=this.ctx.createGain();
+      this.master.gain.value=0.92;
+      this.comp.connect(this.master);
+      this.master.connect(this.ctx.destination);
+
+      // Echo / Delay bus for flashy hall reverb feel
+      this.delayNode=this.ctx.createDelay(0.5);
+      this.delayNode.delayTime.value=0.135;
+      const fb=this.ctx.createGain();
+      fb.gain.value=0.3;
+      const lp=this.ctx.createBiquadFilter();
+      lp.type="lowpass";
+      lp.frequency.value=3800;
+      this.delayNode.connect(lp);
+      lp.connect(fb);
+      fb.connect(this.delayNode);
+      lp.connect(this.comp);
+
+      const sr=this.ctx.sampleRate;
+      const buf=this.ctx.createBuffer(1,sr*0.8,sr);
+      const data=buf.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+      this.noiseBuf=buf;
     }
-
-    function showShop(reel, shop) {
-      reel.innerHTML = `<div class="reel-inner"><div class="reel-icon">${shop.icon}</div><div class="reel-name">${shop.name}</div></div>`;
+    if(this.ctx.state==="suspended")this.ctx.resume().catch(()=>{});
+    return this.ctx;
+  },
+  route(node,echoAmt=0){
+    node.connect(this.comp);
+    if(echoAmt>0&&this.delayNode){
+      const send=this.ctx.createGain();
+      send.gain.value=echoAmt;
+      node.connect(send);
+      send.connect(this.delayNode);
     }
-
-    function renderShopList() {
-      shopList.innerHTML = shops.map(shop => `<div class="shop"><div class="shop-icon">${shop.icon}</div><div class="shop-name">${shop.name}</div></div>`).join("");
+  },
+  tone(freq,dur,type="triangle",gainVal=0.18,delay=0,endFreq=null,echoAmt=0,detuneCents=0){
+    const ctx=this.ensure();
+    if(!ctx)return;
+    const now=ctx.currentTime+delay;
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.type=type;
+    osc.frequency.setValueAtTime(freq,now);
+    if(detuneCents)osc.detune.setValueAtTime(detuneCents,now);
+    if(endFreq!==null)osc.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),now+dur);
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.linearRampToValueAtTime(gainVal,now+0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+    osc.connect(gain);
+    this.route(gain,echoAmt);
+    osc.start(now);
+    osc.stop(now+dur+0.03);
+  },
+  supersaw(freq,dur,gainVal=0.14,delay=0,echoAmt=0.35){
+    [-11,0,11].forEach(d=>this.tone(freq,dur,"sawtooth",gainVal*0.58,delay,null,echoAmt,d));
+    this.tone(freq*0.5,dur,"triangle",gainVal*0.65,delay,null,echoAmt*0.4);
+  },
+  chord(freqs,dur,gainVal=0.12,delay=0,echoAmt=0.35){
+    freqs.forEach(f=>this.supersaw(f,dur,gainVal/Math.sqrt(freqs.length),delay,echoAmt));
+  },
+  noise(dur,gainVal=0.24,delay=0,filterFreq=800,filterType="highpass",echoAmt=0){
+    const ctx=this.ensure();
+    if(!ctx||!this.noiseBuf)return;
+    const now=ctx.currentTime+delay;
+    const src=ctx.createBufferSource();
+    src.buffer=this.noiseBuf;
+    const filter=ctx.createBiquadFilter();
+    filter.type=filterType;
+    filter.frequency.setValueAtTime(filterFreq,now);
+    const gain=ctx.createGain();
+    gain.gain.setValueAtTime(gainVal,now);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+    src.connect(filter);
+    filter.connect(gain);
+    this.route(gain,echoAmt);
+    src.start(now);
+    src.stop(now+dur+0.03);
+  },
+  impact(startHz=140,endHz=34,dur=0.28,gainVal=0.42,delay=0){
+    this.tone(startHz,dur,"sine",gainVal,delay,endHz,0.08);
+    this.tone(startHz*0.75,dur*0.8,"triangle",gainVal*0.5,delay,endHz,0);
+    this.noise(Math.min(dur*0.7,0.16),gainVal*0.55,delay,320,"bandpass",0.15);
+  },
+  spinStart(isHigh){
+    // Physical lever clank + dazzling synth startup
+    this.impact(170,58,0.11,0.3,0);
+    this.noise(0.045,0.2,0,2200,"highpass");
+    const notes=isHigh?[523.25,659.25,783.99,1046.5,1318.5]:[440,554.37,659.25,880];
+    notes.forEach((f,i)=>{
+      this.tone(f,0.11,isHigh?"sawtooth":"triangle",isHigh?0.16:0.15,0.02+i*0.038,null,0.28);
+      if(isHigh)this.tone(f*2,0.09,"sine",0.08,0.02+i*0.038,null,0.3);
+    });
+    if(isHigh)this.chord([261.63,329.63,392],0.26,0.18,0.08,0.3);
+  },
+  spinTick(isHigh){
+    const accent=spinTickStep%4===0;
+    spinTickStep++;
+    if(isHigh){
+      this.tone(accent?340:230,0.045,"sawtooth",accent?0.075:0.042,0,accent?170:130,0.12);
+      if(accent)this.tone(880,0.03,"triangle",0.04,0,660,0.15);
+    }else{
+      this.tone(accent?240:185,0.035,"square",accent?0.05:0.028,0,120,0.05);
     }
+  },
+  reelStop(order){
+    // Punchy arcade stop slam + ascending bright chime
+    const punch=[145,175,220][order]||165;
+    const bell=[587.33,739.99,987.77][order]||740;
+    this.impact(punch,44,0.13,0.38,0);
+    this.noise(0.04,0.2,0,2600,"highpass");
+    this.tone(bell,0.09,"triangle",0.18,0,bell*0.92,0.22);
+    this.tone(bell*2,0.06,"sine",0.09,0.005,null,0.25);
+  },
+  sakibare(){
+    // 超脳汁ホール級「ポキューーーーーーン！！！」
+    this.impact(160,36,0.28,0.48,0);
+    this.noise(0.14,0.3,0.04,2400,"highpass",0.45);
+    this.tone(280,0.09,"sawtooth",0.32,0,1860,0.3);
+    [-14,0,14].forEach(d=>{
+      this.tone(1860,0.72,"sine",0.22,0.075,1480,0.55,d);
+      this.tone(2790,0.62,"triangle",0.11,0.08,2220,0.5,d);
+    });
+    this.tone(930,0.58,"sawtooth",0.14,0.09,740,0.4);
+    this.tone(3720,0.45,"sine",0.08,0.1,3100,0.55);
+  },
+  pekaGako(){
+    // 衝撃の「バチンッ！！ガコォッ！！」＋ペカベル
+    this.impact(240,42,0.18,0.52,0);
+    this.noise(0.14,0.48,0,380,"highpass",0.28);
+    this.tone(220,0.14,"sawtooth",0.34,0,58,0.2);
+    this.tone(1567.98,0.34,"sine",0.18,0.02,2093,0.5);
+    this.tone(2349.32,0.28,"triangle",0.12,0.04,2637,0.5);
+  },
+  tenpai(isSuper){
+    if(isSuper){
+      // 激アツ「ダダダダーン！！」ブラス3連撃
+      this.impact(150,48,0.16,0.36,0);
+      [0,0.085,0.17].forEach((t,i)=>{
+        const f=[659.25,880,1318.5][i];
+        this.supersaw(f,i===2?0.48:0.12,0.24,t,0.45);
+      });
+      this.noise(0.18,0.24,0.17,1800,"highpass",0.35);
+    }else{
+      this.tone(659.25,0.12,"triangle",0.2,0,null,0.32);
+      this.tone(987.77,0.28,"sine",0.24,0.075,null,0.42);
+      this.tone(1975.5,0.22,"sine",0.1,0.085,null,0.45);
+    }
+  },
+  heartbeat(){
+    this.impact(78,30,0.16,0.5,0);
+    this.impact(66,28,0.19,0.42,0.16);
+    this.tone(1480,0.08,"sine",0.045,0.02,1200,0.25);
+  },
+  puchun(){
+    this.noise(0.11,0.42,0,1500,"highpass",0.2);
+    this.tone(1800,0.18,"sawtooth",0.32,0,38,0.25);
+    this.impact(220,24,0.32,0.55,0.02);
+  },
+  reversal(){
+    // ガラス粉砕＋雷鳴＋逆転ターボサイレン
+    this.impact(190,32,0.34,0.55,0);
+    this.noise(0.36,0.44,0,900,"highpass",0.45);
+    this.tone(240,0.36,"sawtooth",0.28,0.04,1567.98,0.45);
+    this.chord([523.25,659.25,783.99,1046.5],0.45,0.28,0.32,0.5);
+  },
+  feverEnter(){
+    // FINAL FEVER 爆アゲ突入ジングル
+    this.impact(160,38,0.28,0.48,0);
+    this.noise(0.28,0.32,0.05,1600,"highpass",0.4);
+    [523.25,659.25,783.99,1046.5,1318.5,1567.98].forEach((f,i)=>{
+      this.supersaw(f,0.22,0.18,i*0.05,0.42);
+    });
+    this.chord([523.25,783.99,1046.5,1318.5],0.55,0.26,0.3,0.5);
+  },
+  comboHit(streak){
+    const shift=1+(Math.min(streak,4)-1)*0.12;
+    this.impact(150,45,0.2,0.42,0);
+    this.noise(0.16,0.26,0.04,2000,"highpass",0.35);
+    [587.33,880,1174.66,1479.98,1760].forEach((f,i)=>{
+      this.supersaw(f*shift,0.22,0.19,i*0.042,0.45);
+      this.tone(f*shift*2,0.18,"sine",0.09,i*0.042,null,0.5);
+    });
+  },
+  rushEnter(){
+    this.impact(155,36,0.28,0.5,0);
+    this.noise(0.26,0.34,0.03,1400,"highpass",0.4);
+    [440,554.37,659.25,880,1108.73,1318.5,1760].forEach((f,i)=>{
+      this.supersaw(f,0.24,0.17,i*0.048,0.42);
+    });
+  },
+  gaugeTick(step){
+    const f=540+Math.min(step,14)*55;
+    this.tone(f,0.08,"triangle",0.15,0,f*1.25,0.22);
+    this.tone(f*2,0.06,"sine",0.07,0.01,null,0.25);
+  },
+  lineHit(){
+    this.impact(145,48,0.18,0.36,0);
+    this.chord([523.25,659.25,783.99],0.34,0.22,0.02,0.38);
+    [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>{
+      this.tone(f,0.2,"triangle",0.18,i*0.048,null,0.4);
+      this.tone(f*2,0.14,"sine",0.09,i*0.048,null,0.45);
+    });
+  },
+  bonus10(){
+    // ×10 爆乗せ衝撃波＋キラキラシャワー
+    this.impact(150,32,0.36,0.56,0);
+    this.noise(0.34,0.38,0.02,1200,"highpass",0.48);
+    this.chord([293.66,440,587.33,739.99],0.55,0.28,0.06,0.5);
+    [587.33,739.99,880,1174.66,1479.98,1760,2349.32].forEach((f,i)=>{
+      this.supersaw(f,0.24,0.16,0.05+i*0.045,0.48);
+      this.tone(f*2,0.18,"sine",0.09,0.05+i*0.045,null,0.52);
+    });
+  },
+  bonus100(){
+    // ×100 GOD級爆音＋2オクターブ嵐ファンファーレ
+    this.impact(130,24,0.55,0.65,0);
+    this.impact(95,22,0.45,0.55,0.22);
+    this.noise(0.65,0.46,0,500,"highpass",0.55);
+    this.chord([261.63,329.63,392,523.25],0.8,0.32,0.08,0.55);
+    [523.25,659.25,783.99,1046.5,1318.5,1567.98,2093,2637,3135.96].forEach((f,i)=>{
+      this.supersaw(f,0.36,0.17,0.04+i*0.048,0.55);
+      this.tone(f*1.5,0.26,"sine",0.09,0.06+i*0.048,null,0.55);
+    });
+  },
+  rouletteReady(){
+    // ドラムロール風連打 → 決戦ブラス
+    for(let i=0;i<6;i++)this.impact(130+i*12,55,0.07,0.22,i*0.055);
+    this.chord([392,493.88,587.33,783.99],0.5,0.26,0.34,0.48);
+    this.noise(0.24,0.28,0.34,1600,"highpass",0.4);
+  },
+  rouletteTick(pitchFactor=1){
+    this.tone(1050*pitchFactor,0.036,"triangle",0.22,0,460,0.12);
+    this.tone(2100*pitchFactor,0.022,"sine",0.1,0,1200,0.15);
+    this.noise(0.022,0.16,0,2600,"highpass");
+  },
+  jackpot(){
+    // 大勝利フルブラスファンファーレ＋シンバルクラッシュ
+    this.impact(135,34,0.32,0.52,0);
+    this.noise(0.45,0.36,0,1400,"highpass",0.48);
+    const notes=[523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5,1567.98];
+    const times=[0,0.075,0.15,0.225,0.35,0.43,0.53,0.66];
+    notes.forEach((f,i)=>{
+      const isLast=i===notes.length-1;
+      this.supersaw(f,isLast?0.78:0.16,isLast?0.28:0.2,times[i],0.5);
+      this.tone(f*2,isLast?0.65:0.12,"sine",0.1,times[i],null,0.52);
+    });
+    this.impact(120,30,0.42,0.55,0.66);
+    this.noise(0.55,0.38,0.66,1800,"highpass",0.52);
+    this.chord([261.63,329.63,392,523.25],0.85,0.3,0.66,0.52);
+  },
+  eventFanfare(){
+    // 警報スウィープ＋超豪華イベントファンファーレ
+    this.impact(150,32,0.34,0.55,0);
+    this.tone(420,0.18,"sawtooth",0.24,0,1320,0.35);
+    this.noise(0.42,0.38,0.04,1200,"highpass",0.48);
+    const notes=[392,523.25,659.25,783.99,1046.5,1318.5,1567.98];
+    notes.forEach((f,i)=>{
+      const isLast=i===notes.length-1;
+      this.supersaw(f,isLast?0.82:0.17,0.22,0.1+i*0.068,0.52);
+    });
+    this.impact(115,28,0.45,0.55,0.52);
+    this.chord([196,293.66,392,523.25],0.9,0.3,0.52,0.52);
+  }
+};
 
-    function showResult(finalShops) {
-      const counts = finalShops.reduce((map, shop) => map.set(shop.name, (map.get(shop.name) || 0) + 1), new Map());
-      const maxCount = Math.max(...counts.values());
-      const chosen = finalShops[1];
-      result.className = "result show";
-      if (maxCount === 3) {
-        result.classList.add("jackpot");
-        resultBadge.textContent = "✨ JACKPOT! 777 ✨";
-        resultTitle.textContent = `大当たり！！ ${chosen.name}`;
-        resultMessage.textContent = "3つ揃い！今日は運命のお店で決まり！";
-      } else if (maxCount === 2) {
-        result.classList.add("reach");
-        resultBadge.textContent = "🔔 REACH!";
-        resultTitle.textContent = `今日は「${chosen.name}」！`;
-        resultMessage.textContent = "2つ揃い！いい感じの運勢だ！";
-      } else {
-        resultBadge.textContent = "🍴 TODAY'S SHOP";
-        resultTitle.textContent = `今日は「${chosen.name}」！`;
-        resultMessage.textContent = "今日の行き先が決定！おいしく食べよう！";
+function vibrate(pattern){
+  try{if(navigator.vibrate)navigator.vibrate(pattern)}catch{}
+}
+
+/* ---------------- Storage ---------------- */
+function makeFreshRoundState(){
+  return{
+    shopPoints:shops.map(()=>0),
+    gamesLeft:TOTAL_GAMES,
+    gamesPlayed:0,
+    comboStreak:0,
+    missStreak:0,
+    rushLeft:0,
+    awaitingRoulette:false
+  };
+}
+
+function remapLegacyArray(values,scale=1){
+  const byName={};
+  LEGACY_SHOP_ORDER.forEach((name,idx)=>{
+    const raw=values?.[idx];
+    byName[name]=Number.isFinite(raw)?Math.max(0,Math.round(raw*scale)):0;
+  });
+  return shops.map(shop=>byName[shop.name]||0);
+}
+
+function isLegacyOrderKey(key){
+  return key!=="gohan-slot-game-data-v17"&&key!=="gohan-slot-game-data-v18"&&key!=="gohan-slot-game-data-v19"&&key!=="gohan-slot-game-data-v20"&&key!=="gohan-slot-game-data-v21"&&key!=="gohan-slot-game-data-v22"&&key!=="gohan-slot-game-data-v23";
+}
+
+function loadGameData(){
+  const defaultSettings={sound:true,sakibare:true,peka:true,auto:true};
+  const fresh=makeFreshRoundState();
+  try{
+    let saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
+    let migratedOldOrder=false;
+    let migratedPoints=null;
+    if(!saved){
+      for(const key of LEGACY_STORAGE_KEYS){
+        const oldRaw=localStorage.getItem(key);
+        if(oldRaw){
+          const old=JSON.parse(oldRaw);
+          saved=old;
+          migratedOldOrder=isLegacyOrderKey(key);
+          if(migratedOldOrder){
+            if(Array.isArray(old?.shopPoints)){
+              migratedPoints=remapLegacyArray(old.shopPoints,1);
+            }else if(Array.isArray(old?.shopGauges)){
+              migratedPoints=remapLegacyArray(old.shopGauges,3);
+            }
+          }
+          break;
+        }
       }
     }
-
-    function spin() {
-      if (spinning) return;
-      spinning = true;
-      spinButton.disabled = true;
-      spinButton.textContent = "回転中…";
-      buttonNote.textContent = "ドキドキ……結果を待とう！";
-      result.className = "result";
-      reels.forEach(reel => {
-        reel.classList.remove("stopped");
-        reel.classList.add("spinning");
-      });
-
-      const finalShops = [randomShop(), randomShop(), randomShop()];
-      const durations = [1050, 1650, 2250];
-      const intervals = reels.map(reel => setInterval(() => showShop(reel, randomShop()), 75));
-
-      reels.forEach((reel, index) => {
-        setTimeout(() => {
-          clearInterval(intervals[index]);
-          showShop(reel, finalShops[index]);
-          reel.classList.remove("spinning");
-          reel.classList.add("stopped");
-          if (index === 2) {
-            showResult(finalShops);
-            spinButton.disabled = false;
-            spinButton.textContent = "🔄 もう一度回す！";
-            buttonNote.textContent = "中央に止まったお店が、今日の行き先！";
-            spinning = false;
-          }
-        }, durations[index]);
-      });
+    const pts=migratedOldOrder
+      ?(migratedPoints||fresh.shopPoints)
+      :(Array.isArray(saved?.shopPoints)
+        ?shops.map((_,i)=>Number.isFinite(saved.shopPoints[i])?Math.max(0,Math.floor(saved.shopPoints[i])):0)
+        :fresh.shopPoints);
+    const totalPts=pts.reduce((a,b)=>a+b,0);
+    let gLeft=Number.isInteger(saved?.gamesLeft)?Math.max(0,Math.min(TOTAL_GAMES,saved.gamesLeft)):TOTAL_GAMES;
+    let awaiting=Boolean(saved?.awaitingRoulette);
+    if(gLeft===0&&totalPts>0)awaiting=true;
+    if(gLeft===0&&totalPts===0){gLeft=TOTAL_GAMES;awaiting=false}
+    let savedLogs=Array.isArray(saved?.chatLogs)
+      ?saved.chatLogs.filter(x=>x&&typeof x.text==="string")
+      :[];
+    if(migratedOldOrder){
+      savedLogs=savedLogs.slice(-30).reverse();
+    }else{
+      savedLogs=savedLogs.slice(0,30);
     }
 
-    spinButton.addEventListener("click", spin);
-    renderShopList();
-    reels.forEach(reel => showShop(reel, { name: "？？？", icon: "🍚" }));
-  </script>
+    return{
+      shopPoints:pts,
+      gamesLeft:gLeft,
+      gamesPlayed:Number.isInteger(saved?.gamesPlayed)&&saved.gamesPlayed>=0?Math.min(TOTAL_GAMES,saved.gamesPlayed):0,
+      comboStreak:Number.isInteger(saved?.comboStreak)&&saved.comboStreak>=0?saved.comboStreak:0,
+      missStreak:Number.isInteger(saved?.missStreak)&&saved.missStreak>=0?Math.min(RUSH_CHANCE_BY_MISS.length-1,saved.missStreak):0,
+      rushLeft:Number.isInteger(saved?.rushLeft)&&saved.rushLeft>=0?Math.min(RUSH_GAMES_DURATION,saved.rushLeft):0,
+      awaitingRoulette:awaiting,
+      chatLogs:savedLogs,
+      settings:{
+        sound:typeof saved?.settings?.sound==="boolean"?saved.settings.sound:defaultSettings.sound,
+        sakibare:typeof saved?.settings?.sakibare==="boolean"?saved.settings.sakibare:defaultSettings.sakibare,
+        peka:typeof saved?.settings?.peka==="boolean"?saved.settings.peka:defaultSettings.peka,
+        auto:typeof saved?.settings?.auto==="boolean"?saved.settings.auto:defaultSettings.auto
+      }
+    };
+  }catch{
+    return{...fresh,chatLogs:[],settings:{...defaultSettings}};
+  }
+}
+
+function saveGameData(){
+  try{
+    const payload={...gameData,chatLogs:(gameData.chatLogs||[]).slice(0,30)};
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));
+  }catch{}
+}
+
+function resetRoundState(clearLogs=false){
+  const settings=gameData.settings;
+  const keepLogs=clearLogs?[]:(gameData.chatLogs||[]);
+  gameData={...makeFreshRoundState(),chatLogs:keepLogs,settings};
+  if(clearLogs){
+    renderChatFeed();
+    addChat("開始","🎰 規定7Gバトル開始！レバーONで面積を奪い合え！","sys");
+  }else{
+    addChat("","━━ 新しい 7G セット開始！ ━━","sys");
+  }
+  saveGameData();
+  nextSpinPlan=buildNextSpinPlan();
+  renderPointsInstant(gameData.shopPoints);
+  updateHoryuUI();
+  updateHudAndTension();
+}
+
+/* ---------------- Live Event Chat Log (Newest at Top) ---------------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+}
+
+function makeChatRowHTML(entry){
+  if(entry.variant==="sys"){
+    return`<div class="chat-msg sys">${escapeHtml(entry.text)}</div>`;
+  }
+  const tagHTML=entry.tag?`<span class="chat-tag">${escapeHtml(entry.tag)}</span>`:"";
+  return`<div class="chat-msg ${entry.variant||""}">${tagHTML}<span class="chat-body">${escapeHtml(entry.text)}</span></div>`;
+}
+
+function renderChatFeed(){
+  const logs=gameData.chatLogs||[];
+  const html=logs.map(makeChatRowHTML).join("");
+  chatFeed.innerHTML=html;
+  chatFeed.scrollTop=0;
+  if(chatModal.classList.contains("show")){
+    chatModalFeed.innerHTML=html;
+    chatModalFeed.scrollTop=0;
+  }
+}
+
+function addChat(tag,text,variant=""){
+  if(!Array.isArray(gameData.chatLogs))gameData.chatLogs=[];
+  const entry={tag,text,variant};
+  gameData.chatLogs.unshift(entry);
+  if(gameData.chatLogs.length>MAX_CHAT_LOGS){
+    gameData.chatLogs=gameData.chatLogs.slice(0,MAX_CHAT_LOGS);
+  }
+  const rowHTML=makeChatRowHTML(entry);
+  chatFeed.insertAdjacentHTML("afterbegin",rowHTML);
+  while(chatFeed.children.length>MAX_CHAT_LOGS)chatFeed.removeChild(chatFeed.lastChild);
+  chatFeed.scrollTop=0;
+  if(chatModal.classList.contains("show")){
+    chatModalFeed.insertAdjacentHTML("afterbegin",rowHTML);
+    while(chatModalFeed.children.length>MAX_CHAT_LOGS)chatModalFeed.removeChild(chatModalFeed.lastChild);
+    chatModalFeed.scrollTop=0;
+  }
+  saveGameData();
+}
+
+/* ---------------- Multipliers: Combo & RUSH Chance ---------------- */
+function getComboMultiplier(streak){
+  if(streak>=4)return 3.0;
+  if(streak===3)return 2.0;
+  if(streak===2)return 1.5;
+  return 1.0;
+}
+
+function getRushTriggerChance(missStreak){
+  if(missStreak<=0)return 0;
+  return RUSH_CHANCE_BY_MISS[Math.min(missStreak,RUSH_CHANCE_BY_MISS.length-1)];
+}
+
+/* ---------------- Slot Auto-STOP Scheduler (Per-Game Continue) ---------------- */
+function clearAutoTimer(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null}
+}
+
+function scheduleAuto(fn,delayMs){
+  clearAutoTimer();
+  if(!autoPlay)return;
+  autoTimer=setTimeout(()=>{
+    autoTimer=null;
+    if(!autoPlay)return;
+    fn();
+  },delayMs);
+}
+
+function setAutoPlay(enabled,playSound=true){
+  autoPlay=Boolean(enabled);
+  gameData.settings.auto=autoPlay;
+  saveGameData();
+  clearAutoTimer();
+  autoToggle.classList.toggle("active",autoPlay);
+  autoToggle.setAttribute("aria-pressed",String(autoPlay));
+  autoToggle.textContent=autoPlay?"🤖 オート ON":"🤖 オート";
+  updateHoryuUI();
+  if(autoPlay){
+    if(playSound){
+      Sound.ensure();
+      Sound.tone(740,0.09,"triangle",0.16,0,1046.5,0.25);
+    }
+    if(spinning&&!frozen&&!reversing){
+      const nextCol=stoppedColumns.findIndex(v=>!v);
+      if(nextCol>=0)scheduleAuto(()=>stopColumn(nextCol),420);
+    }
+  }
+}
+
+/* ---------------- Core Lottery & Spin Plan ---------------- */
+function shuffle(items){
+  const copy=[...items];
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+
+function randomShop(){
+  return shops[Math.floor(Math.random()*shops.length)];
+}
+
+function randomMultiplier(isRush=false){
+  const boost=isRush?RUSH_MULTIPLIER_BOOST:1;
+  const c100=BASE_MULTIPLIER_100_CHANCE*boost;
+  const c10=BASE_MULTIPLIER_10_CHANCE*boost;
+  const value=Math.random();
+  if(value<c100)return 100;
+  if(value<c100+c10)return 10;
+  return 1;
+}
+
+function makeCell(shop,isRush=false){
+  return{shop,multiplier:randomMultiplier(isRush)};
+}
+
+function findWinningLines(board){
+  return winningLines.filter(line=>{
+    const names=line.cells.map(i=>board[i].shop.name);
+    return names.every(name=>name===names[0]);
+  });
+}
+
+function findReachLines(board){
+  return winningLines.filter(line=>{
+    const names=line.cells.map(i=>board[i].shop.name);
+    return new Set(names).size===2;
+  });
+}
+
+function makeRandomBoardWithoutWins(isRush=false){
+  let board;
+  do{
+    board=Array(9);
+    for(let column=0;column<3;column++){
+      const columnShops=shuffle(shops).slice(0,3);
+      for(let row=0;row<3;row++)board[row*3+column]=makeCell(columnShops[row],isRush);
+    }
+  }while(findWinningLines(board).length>0);
+  return board;
+}
+
+function makeWinningBoard(line,forcedShop=null,isRush=false){
+  const board=Array(9);
+  const winningShop=forcedShop||randomShop();
+  for(let column=0;column<3;column++){
+    const winningIndex=line.cells.find(index=>index%3===column);
+    const winningRow=Math.floor(winningIndex/3);
+    const otherShops=shuffle(shops.filter(shop=>shop.name!==winningShop.name)).slice(0,2);
+    let otherIndex=0;
+    for(let row=0;row<3;row++){
+      board[row*3+column]=makeCell(row===winningRow?winningShop:otherShops[otherIndex++],isRush);
+    }
+  }
+  return board;
+}
+
+function makeTargetBoard(eventObj=null,isRush=false){
+  if(eventObj){
+    const line=winningLines[Math.floor(Math.random()*winningLines.length)];
+    return makeWinningBoard(line,eventObj.shop,isRush);
+  }
+  const winProb=isRush?RUSH_LINE_WIN_CHANCE:BASE_LINE_WIN_CHANCE;
+  if(Math.random()<winProb){
+    return makeWinningBoard(winningLines[Math.floor(Math.random()*winningLines.length)],null,isRush);
+  }
+  return makeRandomBoardWithoutWins(isRush);
+}
+
+function rollPendingEvent(){
+  if(Math.random()>=EVENT_CHANCE)return null;
+  const shop=randomShop();
+  return{
+    name:shop.eventName,
+    title:shop.eventTitle,
+    sub:shop.eventSub,
+    theme:shop.theme,
+    shop
+  };
+}
+
+function rollHoryuColor(board,eventObj){
+  if(eventObj){
+    const r=Math.random();
+    if(r<0.35)return"rainbow";
+    if(r<0.75)return"red";
+    return"green";
+  }
+  const wins=findWinningLines(board);
+  const hasSpecialWin=wins.some(l=>l.cells.some(idx=>board[idx].multiplier>1));
+  if(hasSpecialWin){
+    const r=Math.random();
+    if(r<0.28)return"rainbow";
+    if(r<0.76)return"red";
+    return"green";
+  }
+  if(wins.length){
+    const r=Math.random();
+    if(r<0.06)return"rainbow";
+    if(r<0.26)return"red";
+    if(r<0.55)return"green";
+    if(r<0.78)return"blue";
+    return"normal";
+  }
+  const r=Math.random();
+  if(r<0.025)return"red";
+  if(r<0.11)return"green";
+  if(r<0.26)return"blue";
+  return"normal";
+}
+
+function rollSakibare(board,eventObj){
+  if(!gameData.settings.sakibare)return false;
+  if(eventObj)return Math.random()<0.75;
+  const wins=findWinningLines(board);
+  if(wins.length){
+    const hasSpecial=wins.some(l=>l.cells.some(idx=>board[idx].multiplier>1));
+    return Math.random()<(hasSpecial?0.86:0.52);
+  }
+  return Math.random()<0.08;
+}
+
+function buildNextSpinPlan(){
+  const isRush=gameData.rushLeft>0;
+  const eventObj=rollPendingEvent();
+  const board=makeTargetBoard(eventObj,isRush);
+  const wins=findWinningLines(board);
+  const hasX100Win=wins.some(l=>l.cells.some(idx=>board[idx].multiplier>=100));
+  // 1回目の回転ボタンは保留変化しない（2回目以降から保留変化発動）
+  const horyu=gameData.gamesPlayed===0?"normal":rollHoryuColor(board,eventObj);
+  const useFreezeEvent=Boolean(eventObj&&Math.random()<FREEZE_EVENT_RATE);
+  const quirkRoll=Math.random();
+  let startQuirk="none";
+  if(!useFreezeEvent&&(eventObj||wins.length>0)){
+    if(quirkRoll<0.12)startQuirk="delay";
+    else if(quirkRoll<0.2)startQuirk="silent";
+  }
+  const useReversal=Boolean(!eventObj&&wins.length>0&&!hasX100Win&&Math.random()<REVERSAL_RATE);
+  return{
+    isRush,
+    eventObj,
+    board,
+    horyu,
+    useFreezeEvent,
+    startQuirk,
+    useReversal,
+    hasX100Win
+  };
+}
+
+function makeFakeMissColumnCells(board,col){
+  for(let tries=0;tries<40;tries++){
+    const candidate=board.slice();
+    const colShops=shuffle(shops).slice(0,3);
+    for(let row=0;row<3;row++){
+      candidate[row*3+col]={shop:colShops[row],multiplier:1};
+    }
+    if(findWinningLines(candidate).length===0){
+      return [candidate[col],candidate[3+col],candidate[6+col]];
+    }
+  }
+  return null;
+}
+
+function detectTenpai(board,stoppedCols){
+  const stoppedCount=stoppedCols.filter(Boolean).length;
+  if(stoppedCount!==2)return{active:false,superHot:false,cells:[],lines:[],shops:[],remainingColumn:-1};
+  const remainingColumn=stoppedCols.findIndex(v=>!v);
+  const tenpaiCells=new Set();
+  const tenpaiLines=[];
+  const tenpaiShopNames=new Set();
+  let superHot=false;
+  for(const line of winningLines){
+    const stoppedInLine=line.cells.filter(idx=>stoppedCols[idx%3]);
+    if(stoppedInLine.length!==2)continue;
+    const c1=board[stoppedInLine[0]];
+    const c2=board[stoppedInLine[1]];
+    if(c1.shop.name===c2.shop.name){
+      tenpaiCells.add(stoppedInLine[0]);
+      tenpaiCells.add(stoppedInLine[1]);
+      tenpaiLines.push(line);
+      tenpaiShopNames.add(c1.shop.name);
+      if(c1.multiplier>1||c2.multiplier>1||currentSpinPlan?.isRush||gameData.comboStreak>=1||gameData.gamesLeft===0){
+        superHot=true;
+      }
+    }
+  }
+  return{
+    active:tenpaiCells.size>0,
+    superHot,
+    cells:[...tenpaiCells],
+    lines:tenpaiLines,
+    shops:[...tenpaiShopNames],
+    remainingColumn
+  };
+}
+
+/* ---------------- Scoring: Combo Multiplier ---------------- */
+function computeShares(points){
+  const total=points.reduce((a,b)=>a+b,0);
+  if(total<=0)return shops.map(()=>0);
+  return points.map(p=>(p/total)*100);
+}
+
+function scoreSpin(board){
+  const beforePoints=[...gameData.shopPoints];
+  const wins=findWinningLines(board);
+
+  // Update combo streak first so line hits immediately benefit from new combo multiplier!
+  let newCombo=0;
+  if(wins.length>0){
+    newCombo=gameData.comboStreak+1;
+  }
+  gameData.comboStreak=newCombo;
+
+  const comboMult=getComboMultiplier(newCombo);
+  const totalMult=comboMult;
+
+  const breakdowns=shops.map(()=>({
+    cellCount:0,
+    cellPt:0,
+    lineCount:0,
+    linePt:0,
+    lineX10Count:0,
+    lineX100Count:0,
+    lineBonusPt:0,
+    lineBonusMults:[],
+    outX10Count:0,
+    outX100Count:0,
+    outsideBonusPt:0,
+    outsideBonusMults:[],
+    rawPt:0,
+    exactPt:0,
+    rounded:false,
+    finalPt:0
+  }));
+
+  // 1. Winning lines (+150pt per line) & on-line special icons (WITH intersection duplicate addition!)
+  const inWinCells=new Set();
+  const bonuses=[];
+  wins.forEach(line=>{
+    const winShopName=board[line.cells[0]].shop.name;
+    const shopIndex=shops.findIndex(shop=>shop.name===winShopName);
+    breakdowns[shopIndex].lineCount++;
+    breakdowns[shopIndex].linePt+=PT_PER_LINE;
+    line.cells.forEach(index=>{
+      inWinCells.add(index);
+      const cell=board[index];
+      if(cell.multiplier>=100){
+        breakdowns[shopIndex].lineX100Count++;
+        breakdowns[shopIndex].lineBonusPt+=PT_LINE_X100;
+        breakdowns[shopIndex].lineBonusMults.push(100);
+        bonuses.push({shop:cell.shop,shopIndex,multiplier:100,onLine:true});
+      }else if(cell.multiplier>=10){
+        breakdowns[shopIndex].lineX10Count++;
+        breakdowns[shopIndex].lineBonusPt+=PT_LINE_X10;
+        breakdowns[shopIndex].lineBonusMults.push(10);
+        bonuses.push({shop:cell.shop,shopIndex,multiplier:10,onLine:true});
+      }
+    });
+  });
+
+  // 2. All 9 cells appearance points:
+  //    - Normal cells & on-line cells: +5pt per cell
+  //    - Outside-line x10 / x100 cells: cell appearance itself becomes 5x10=50pt / 5x100=500pt (NO extra +5pt)
+  const outsideBonuses=[];
+  board.forEach((cell,index)=>{
+    const shopIndex=shops.findIndex(shop=>shop.name===cell.shop.name);
+    if(!inWinCells.has(index)&&cell.multiplier>=100){
+      breakdowns[shopIndex].outX100Count++;
+      breakdowns[shopIndex].outsideBonusPt+=PT_OUTSIDE_X100;
+      breakdowns[shopIndex].outsideBonusMults.push(100);
+      outsideBonuses.push({shop:cell.shop,shopIndex,multiplier:100,onLine:false});
+    }else if(!inWinCells.has(index)&&cell.multiplier>=10){
+      breakdowns[shopIndex].outX10Count++;
+      breakdowns[shopIndex].outsideBonusPt+=PT_OUTSIDE_X10;
+      breakdowns[shopIndex].outsideBonusMults.push(10);
+      outsideBonuses.push({shop:cell.shop,shopIndex,multiplier:10,onLine:false});
+    }else{
+      breakdowns[shopIndex].cellCount++;
+      breakdowns[shopIndex].cellPt+=PT_PER_CELL;
+    }
+  });
+
+  // Apply Combo Multiplier (1, 1.5, 2, 3 are exact in binary floating-point)
+  const gains=breakdowns.map(bd=>{
+    bd.rawPt=bd.cellPt+bd.linePt+bd.lineBonusPt+bd.outsideBonusPt;
+    bd.exactPt=bd.rawPt*totalMult;
+    bd.finalPt=Math.round(bd.exactPt);
+    bd.rounded=(bd.finalPt!==bd.exactPt);
+    return bd.finalPt;
+  });
+  const afterPoints=beforePoints.map((v,i)=>v+gains[i]);
+  gameData.shopPoints=afterPoints;
+  saveGameData();
+
+  return{
+    beforePoints,
+    afterPoints,
+    gains,
+    breakdowns,
+    bonuses,
+    outsideBonuses,
+    wins,
+    comboStreak:newCombo,
+    comboMult,
+    totalMult
+  };
+}
+
+function pickWeightedRouletteWinner(points){
+  const total=points.reduce((a,b)=>a+b,0);
+  if(total<=0)return Math.floor(Math.random()*shops.length);
+  let r=Math.random()*total;
+  for(let i=0;i<points.length;i++){
+    if(points[i]<=0)continue;
+    if(r<points[i])return i;
+    r-=points[i];
+  }
+  for(let i=points.length-1;i>=0;i--){
+    if(points[i]>0)return i;
+  }
+  return 0;
+}
+
+/* ---------------- LED Strip & SVG Lasers ---------------- */
+function initLedStrip(){
+  ledStrip.innerHTML=Array.from({length:LED_COUNT},()=>'<span class="led-bulb"></span>').join("");
+  ledBulbs=Array.from(ledStrip.querySelectorAll(".led-bulb"));
+  setLedPattern("idle");
+}
+
+function setLedPattern(pattern){
+  if(ledTimer){clearInterval(ledTimer);ledTimer=null}
+  const speed={idle:260,spin:85,sakibare:65,tenpai:70,rush:75,fever:80,jackpot:55}[pattern]||220;
+  const tick=()=>{
+    ledStep=(ledStep+1)%LED_COUNT;
+    ledBulbs.forEach((b,i)=>{
+      b.className="led-bulb";
+      if(pattern==="idle"){
+        if(i===ledStep||i===(ledStep+9)%LED_COUNT)b.classList.add("on-gold");
+      }else if(pattern==="spin"){
+        if((i+ledStep)%3===0)b.classList.add("on-cyan");
+      }else if(pattern==="sakibare"){
+        if((i+ledStep)%2===0)b.classList.add("on-red");
+      }else if(pattern==="tenpai"){
+        b.classList.add((i+ledStep)%2===0?"on-red":"on-gold");
+      }else if(pattern==="fever"){
+        b.classList.add((i+ledStep)%2===0?"on-gold":"on-pink");
+      }else if(pattern==="rush"){
+        const colors=["on-pink","on-gold","on-cyan"];
+        b.classList.add(colors[(i+ledStep)%3]);
+      }else if(pattern==="jackpot"){
+        const colors=["on-gold","on-pink","on-cyan","on-red"];
+        b.classList.add(colors[(i+ledStep)%4]);
+      }
+    });
+  };
+  tick();
+  ledTimer=setInterval(tick,speed);
+}
+
+function clearLasers(){paylineSvg.innerHTML=""}
+
+function drawPaylineLasers(lines,cssClass){
+  clearLasers();
+  if(!lines.length)return;
+  const stageRect=reelStage.getBoundingClientRect();
+  if(!stageRect.width||!stageRect.height)return;
+  paylineSvg.setAttribute("viewBox",`0 0 ${stageRect.width} ${stageRect.height}`);
+  lines.forEach(line=>{
+    const startRect=reelEls[line.cells[0]].getBoundingClientRect();
+    const endRect=reelEls[line.cells[2]].getBoundingClientRect();
+    const x1=startRect.left+startRect.width/2-stageRect.left;
+    const y1=startRect.top+startRect.height/2-stageRect.top;
+    const x2=endRect.left+endRect.width/2-stageRect.left;
+    const y2=endRect.top+endRect.height/2-stageRect.top;
+    const el=document.createElementNS("http://www.w3.org/2000/svg","line");
+    el.setAttribute("x1",x1.toFixed(1));
+    el.setAttribute("y1",y1.toFixed(1));
+    el.setAttribute("x2",x2.toFixed(1));
+    el.setAttribute("y2",y2.toFixed(1));
+    el.setAttribute("class",`laser-line ${cssClass}`);
+    paylineSvg.appendChild(el);
+  });
+}
+
+/* ---------------- Visual Juice Helpers ---------------- */
+function showReelToast(text,variant=""){
+  clearTimeout(toastTimer);
+  reelToast.textContent=text;
+  reelToast.className="reel-toast show"+(variant?` ${variant}`:"");
+  toastTimer=setTimeout(()=>reelToast.classList.remove("show"),2600);
+}
+
+function triggerFlash(type){
+  screenFlash.className="screen-flash";
+  void screenFlash.offsetWidth;
+  screenFlash.classList.add(`flash-${type}`);
+}
+
+function triggerShake(level){
+  cabinetEl.classList.remove("shake-sm","shake-md","shake-lg");
+  void cabinetEl.offsetWidth;
+  cabinetEl.classList.add(`shake-${level}`);
+  setTimeout(()=>cabinetEl.classList.remove(`shake-${level}`),760);
+}
+
+function showCutin(sub,main,isFeverStyle=false){
+  cutinSub.textContent=sub;
+  cutinMain.textContent=main;
+  cutinBanner.className="cutin-banner"+(isFeverStyle?" fever-style":"");
+  void cutinBanner.offsetWidth;
+  cutinBanner.classList.add("show");
+}
+
+function launchConfetti(count=52){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const colors=["#ffd166","#ff4d94","#4ff0ff","#3df5a7","#c05aff","#ff2a55","#ffffff"];
+  for(let i=0;i<count;i++){
+    const piece=document.createElement("span");
+    piece.className="confetti-piece";
+    piece.style.left=`${Math.random()*100}%`;
+    piece.style.background=colors[i%colors.length];
+    piece.style.setProperty("--dx",`${(Math.random()-0.5)*240}px`);
+    piece.style.setProperty("--rot",`${360+Math.random()*760}deg`);
+    piece.style.setProperty("--dur",`${1.4+Math.random()*1.4}s`);
+    piece.style.animationDelay=`${Math.random()*0.25}s`;
+    confettiLayer.appendChild(piece);
+    setTimeout(()=>piece.remove(),3300);
+  }
+}
+
+function runBlackoutFreeze(durationMs,onAfter){
+  frozen=true;
+  clearAutoTimer();
+  stopTimers();
+  Sound.puchun();
+  vibrate([130,60,280]);
+  blackoutOverlay.classList.add("active");
+  blackoutOverlay.setAttribute("aria-hidden","false");
+  setTimeout(()=>{
+    blackoutOverlay.classList.remove("active");
+    blackoutOverlay.setAttribute("aria-hidden","true");
+    frozen=false;
+    if(onAfter)onAfter();
+  },durationMs);
+}
+
+function applyEventTheme(theme){
+  document.documentElement.style.setProperty("--ev-bg1",theme.bg1);
+  document.documentElement.style.setProperty("--ev-bg2",theme.bg2);
+  document.documentElement.style.setProperty("--ev-accent",theme.accent);
+  document.documentElement.style.setProperty("--ev-glow",theme.glow);
+}
+
+function showEventFlash(eventObj){
+  applyEventTheme(eventObj.theme);
+  eventOverlayOverline.textContent="🚨 SPECIAL EVENT 🚨";
+  eventOverlayTitle.textContent=eventObj.title;
+  eventOverlaySubline.textContent=eventObj.sub;
+  eventOverlay.classList.remove("active");
+  eventOverlay.setAttribute("aria-hidden","false");
+  void eventOverlay.offsetWidth;
+  eventOverlay.classList.add("active");
+  Sound.eventFanfare();
+  triggerFlash("gold");
+  triggerShake("md");
+  vibrate([70,40,70,40,220]);
+  clearTimeout(eventOverlayTimer);
+  eventOverlayTimer=setTimeout(()=>{
+    eventOverlay.classList.remove("active");
+    eventOverlay.setAttribute("aria-hidden","true");
+  },2550);
+}
+
+function showVictoryModal(shop,badge,reason,statChips){
+  clearAutoTimer();
+  victoryBadge.textContent=badge;
+  victoryIcon.textContent=shop.icon;
+  victoryShop.textContent=shop.name;
+  victoryReason.textContent=reason;
+  victoryStats.innerHTML=statChips.map(t=>`<span class="v-stat">${t}</span>`).join("");
+  victoryModal.classList.add("show");
+}
+
+/* ---------------- Area Share Board & HUD Rendering ---------------- */
+function showCell(el,cell){
+  const wasSpinning=el.classList.contains("spinning");
+  el.className="reel"+(cell.multiplier>1?` special-${cell.multiplier}`:"")+(wasSpinning?" spinning":"");
+  el.innerHTML=`<div class="reel-inner"><div class="reel-icon">${cell.shop.icon}</div><div class="reel-name">${cell.shop.name}</div></div>${cell.multiplier>1?`<span class="reel-multiplier x${cell.multiplier}">×${cell.multiplier}</span>`:""}`;
+}
+
+function renderShopList(){
+  shopList.innerHTML=shops.map((shop,index)=>`
+    <div class="shop-card" data-shop-card="${index}">
+      <span class="shop-crown">👑</span>
+      <div class="shop-top">
+        <span class="shop-dot" style="background:${shop.color};box-shadow:0 0 5px ${shop.color}"></span>
+        <span class="shop-emoji">${shop.icon}</span>
+        <span class="shop-name">${shop.name}</span>
+      </div>
+      <div class="shop-metrics">
+        <span class="shop-pt" data-shop-pt="${index}">0pt</span>
+        <span class="shop-pct" data-shop-pct="${index}">0%</span>
+      </div>
+      <div class="shop-mini-track">
+        <div class="shop-mini-fill" data-shop-fill="${index}" style="background:linear-gradient(90deg,${shop.color},${shop.color2})"></div>
+      </div>
+    </div>
+  `).join("");
+  renderPointsInstant(gameData.shopPoints);
+}
+
+function formatShortPt(pt){
+  if(pt>=100000)return`${(pt/1000).toFixed(0)}k`;
+  if(pt>=10000)return`${(pt/1000).toFixed(1)}k`;
+  return`${pt.toLocaleString()}pt`;
+}
+
+function renderPointsInstant(points){
+  const total=points.reduce((a,b)=>a+b,0);
+  const shares=computeShares(points);
+  const maxPt=Math.max(...points);
+
+  totalPtLabel.textContent=`計 ${total.toLocaleString()} pt ／ 残り${gameData.gamesLeft}G`;
+
+  if(total<=0){
+    shareBar.innerHTML='<div class="share-empty">スピンして各お店のルーレット面積を奪い合おう！</div>';
+  }else{
+    shareBar.innerHTML=shops.map((shop,i)=>{
+      const pct=shares[i];
+      if(pct<=0)return"";
+      const label=pct>=11?`${shop.icon}${Math.round(pct)}%`:pct>=5.5?shop.icon:"";
+      return`<div class="share-seg" style="width:${pct.toFixed(2)}%;background:linear-gradient(180deg,${shop.color},${shop.color2})" title="${shop.name}: ${points[i].toLocaleString()}pt (${pct.toFixed(1)}%)">${label}</div>`;
+    }).join("");
+  }
+
+  shops.forEach((_,i)=>{
+    const ptEl=shopList.querySelector(`[data-shop-pt="${i}"]`);
+    const pctEl=shopList.querySelector(`[data-shop-pct="${i}"]`);
+    const fillEl=shopList.querySelector(`[data-shop-fill="${i}"]`);
+    const card=shopList.querySelector(`[data-shop-card="${i}"]`);
+    if(ptEl){
+      ptEl.textContent=formatShortPt(points[i]);
+      ptEl.title=`${points[i].toLocaleString()} pt`;
+    }
+    if(pctEl)pctEl.textContent=total>0?`${shares[i].toFixed(1)}%`:"0%";
+    if(fillEl)fillEl.style.width=`${Math.min(shares[i],100).toFixed(1)}%`;
+    if(card)card.classList.toggle("leader",maxPt>0&&points[i]===maxPt);
+  });
+}
+
+function animatePointsCountUp(scoreRes){
+  const bonusMap=new Map();
+  (scoreRes.bonuses||[]).forEach(b=>bonusMap.set(b.shopIndex,(bonusMap.get(b.shopIndex)||0)+b.multiplier));
+  (scoreRes.outsideBonuses||[]).forEach(b=>bonusMap.set(b.shopIndex,(bonusMap.get(b.shopIndex)||0)+b.multiplier));
+  let stepOrder=0;
+  scoreRes.gains.forEach((amount,index)=>{
+    if(amount<=0)return;
+    const card=shopList.querySelector(`[data-shop-card="${index}"]`);
+    if(!card)return;
+    const bonus=bonusMap.get(index)||0;
+    const isBig=bonus>=10||amount>=150;
+    const pop=document.createElement("span");
+    pop.className="gain-pop"+(isBig?" mega":"");
+    pop.textContent=isBig?`+${formatShortPt(amount).replace(/pt$/,"")}!!`:`+${amount}`;
+    card.appendChild(pop);
+    card.classList.add(isBig?"bonus-flash":"gain-flash");
+    setTimeout(()=>Sound.gaugeTick(stepOrder),stepOrder*50);
+    stepOrder++;
+    setTimeout(()=>{
+      pop.remove();
+      card.classList.remove("gain-flash","bonus-flash");
+    },1150);
+  });
+  renderPointsInstant(scoreRes.afterPoints);
+}
+
+function updateToggleUI(){
+  autoToggle.classList.toggle("active",autoPlay);
+  autoToggle.setAttribute("aria-pressed",String(autoPlay));
+  autoToggle.textContent=autoPlay?"🤖 オート ON":"🤖 オート";
+
+  soundToggle.classList.toggle("active",gameData.settings.sound);
+  soundToggle.setAttribute("aria-pressed",String(gameData.settings.sound));
+  soundToggle.textContent=gameData.settings.sound?"🔊 音":"🔇 消音";
+
+  sakibareToggle.classList.toggle("active",gameData.settings.sakibare);
+  sakibareToggle.setAttribute("aria-pressed",String(gameData.settings.sakibare));
+  sakibareToggle.textContent=gameData.settings.sakibare?"🚨 先バレ":"🚨 先バレ切";
+
+  pekaToggle.classList.toggle("active",gameData.settings.peka);
+  pekaToggle.setAttribute("aria-pressed",String(gameData.settings.peka));
+  pekaToggle.textContent=gameData.settings.peka?"💡 ペカ":"💡 ペカ切";
+}
+
+function updateHoryuUI(){
+  if(gameData.awaitingRoulette){
+    spinButton.className="spin-button roulette-ready";
+    spinButton.textContent="🎡 続行！最終ルーレットへ！！";
+    horyuTag.className="horyu-tag h-rainbow";
+    horyuTag.textContent="🎡 7G終了！ボタンを押して最終決戦へ";
+    horyuHintPill.textContent="🎡 ROULETTE";
+    return;
+  }
+  if(!nextSpinPlan)return;
+  const h=nextSpinPlan.horyu;
+  spinButton.className="spin-button"+(h!=="normal"?` h-${h}`:"");
+  horyuTag.className="horyu-tag"+(h!=="normal"?` h-${h}`:"");
+  const labelMap={
+    normal:"保留：通常",
+    blue:"🔵 青保留（チャンス！）",
+    green:"🟢 緑保留（好機！！）",
+    red:"🔴 赤保留（激アツ！！）",
+    rainbow:"🌈 虹保留（大当たり確定！！）"
+  };
+  horyuTag.textContent=labelMap[h]||"保留：通常";
+  horyuHintPill.textContent=h==="rainbow"?"🌈 確定":h==="red"?"🔴 激アツ":h==="green"?"🟢 好機":h==="blue"?"🔵 期待":"5 LINES";
+
+  const isContinue=gameData.gamesPlayed>0;
+  if(autoPlay){
+    if(gameData.rushLeft>0){
+      spinButton.textContent=isContinue?`▶️ 続行！RUSH（残${gameData.gamesLeft}G）`:`🤖 開始！RUSH（残${gameData.gamesLeft}G）`;
+    }else if(gameData.gamesLeft===1){
+      spinButton.textContent=`▶️ 続行！LAST 1G！`;
+    }else{
+      spinButton.textContent=isContinue?`▶️ 続行！（残${gameData.gamesLeft}G）`:`🤖 オート開始！（残${gameData.gamesLeft}G）`;
+    }
+    return;
+  }
+
+  if(gameData.rushLeft>0){
+    spinButton.textContent=isContinue?`▶️ 続行！RUSH（残${gameData.gamesLeft}G）`:`⚡ RUSH 回す（残${gameData.gamesLeft}G）`;
+  }else if(gameData.gamesLeft===1){
+    spinButton.textContent=`⚡ LAST 1G！レバーON！`;
+  }else{
+    spinButton.textContent=isContinue?`▶️ 続行！レバーON（残${gameData.gamesLeft}G）`:`🎰 レバーON！（残${gameData.gamesLeft}G）`;
+  }
+}
+
+function updateRushUI(){
+  const inRush=gameData.rushLeft>0;
+  rushMeter.classList.toggle("in-rush",inRush);
+  document.body.classList.toggle("rush-bg",inRush);
+  cabinetEl.classList.toggle("rush-mode",inRush);
+  if(inRush){
+    rushMeterLabel.textContent="🔥 RUSH";
+    rushDots.innerHTML=`<span class="rush-count-big">残${gameData.rushLeft}G</span>`;
+  }else{
+    const nextChancePct=Math.round(getRushTriggerChance(gameData.missStreak)*100);
+    const lv=Math.min(gameData.missStreak,4);
+    rushMeterLabel.textContent="RUSH期待";
+    rushDots.innerHTML=`<span class="rush-pct${lv>0?` lv${lv}`:""}">${nextChancePct}%</span>`;
+  }
+}
+
+function updateHudAndTension(overrideText=null,isHotText=false){
+  remainCounterEl.textContent=String(gameData.gamesLeft);
+  const inRush=gameData.rushLeft>0;
+  const isLastGame=gameData.gamesLeft===1;
+
+  remainCounterEl.className="seg-val"+(isLastGame?" danger":"");
+  remainSegBox.classList.toggle("fever-box",isLastGame);
+
+  const previewComboMult=getComboMultiplier(gameData.comboStreak>=1?gameData.comboStreak+1:1);
+  const activeCurrentMult=getComboMultiplier(gameData.comboStreak);
+  multCounterEl.textContent=`×${activeCurrentMult.toFixed(1).replace(/\.0$/,"")}`;
+  multSegBox.classList.toggle("fever-box",activeCurrentMult>1);
+
+  document.body.classList.remove("fever-bg");
+  cabinetEl.classList.remove("fever-mode");
+  updateRushUI();
+
+  if(gameData.comboStreak>=2){
+    comboPill.style.display="inline-block";
+    comboPill.textContent=`🔥 ${gameData.comboStreak}連 ×${getComboMultiplier(gameData.comboStreak)}`;
+  }else if(gameData.comboStreak===1){
+    comboPill.style.display="inline-block";
+    comboPill.textContent="⚡ 次揃いでコンボ×1.5";
+  }else{
+    comboPill.style.display="none";
+  }
+
+  if(gameData.awaitingRoulette){
+    modePill.className="mode-pill rush";
+    modePill.textContent="🎡 最終ルーレット";
+  }else if(inRush){
+    modePill.className="mode-pill rush";
+    modePill.textContent=`🔥 腹ペコRUSH 残${gameData.rushLeft}G`;
+  }else if(isLastGame){
+    modePill.className="mode-pill fever";
+    modePill.textContent="⚡ LAST 1 GAME";
+  }else{
+    modePill.className="mode-pill";
+    modePill.textContent=`規定7G（${gameData.gamesPlayed}/${TOTAL_GAMES}）`;
+  }
+
+  const shares=computeShares(gameData.shopPoints);
+  const maxShare=Math.max(...shares);
+  lcdTicker.classList.toggle("hot",isHotText||isLastGame);
+  if(overrideText){
+    lcdTicker.textContent=overrideText;
+  }else if(gameData.awaitingRoulette){
+    lcdTicker.textContent="🎡 7G終了！運命の最終面積ルーレットで決着をつけろ！";
+  }else if(inRush){
+    lcdTicker.textContent="🔥 腹ペコRUSH中！ライン確率1/2・×10＆×100出現率2倍！！";
+  }else if(maxShare>0){
+    const leader=shops[shares.indexOf(maxShare)];
+    lcdTicker.textContent=`👑 1位：${leader.icon}${leader.name}（${maxShare.toFixed(1)}%）残り${gameData.gamesLeft}G${previewComboMult>1?` ／ 次揃えでコンボ×${previewComboMult}`:""}`;
+  }else{
+    lcdTicker.textContent="7Gで面積を奪い合え！連続成立のコンボ倍率＆最終ルーレットで決着！";
+  }
+}
+
+/* ---------------- Final Destiny Area Roulette Engine ---------------- */
+function buildRouletteSlices(points){
+  const total=points.reduce((a,b)=>a+b,0);
+  if(total<=0){
+    const step=(Math.PI*2)/shops.length;
+    return shops.map((shop,i)=>({shop,index:i,pt:1,pct:100/shops.length,start:i*step,end:(i+1)*step}));
+  }
+  let cursor=0;
+  const slices=[];
+  shops.forEach((shop,i)=>{
+    if(points[i]<=0)return;
+    const span=(points[i]/total)*Math.PI*2;
+    slices.push({shop,index:i,pt:points[i],pct:(points[i]/total)*100,start:cursor,end:cursor+span});
+    cursor+=span;
+  });
+  return slices;
+}
+
+function getSliceUnderPointer(slices,rot){
+  const twoPi=Math.PI*2;
+  let pointerAngle=(-Math.PI/2-rot)%twoPi;
+  if(pointerAngle<0)pointerAngle+=twoPi;
+  for(const s of slices){
+    if(pointerAngle>=s.start&&pointerAngle<s.end)return s;
+  }
+  return slices[slices.length-1];
+}
+
+function drawRouletteWheel(slices,rot,highlightIndex=-1){
+  const ctx=rouletteCanvas.getContext("2d");
+  if(!ctx)return;
+  const W=rouletteCanvas.width,H=rouletteCanvas.height,cx=W/2,cy=H/2,R=W/2-18;
+  ctx.clearRect(0,0,W,H);
+
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,R+10,0,Math.PI*2);ctx.fillStyle="#1c1230";ctx.fill();
+  ctx.lineWidth=6;ctx.strokeStyle="#ffd166";ctx.stroke();ctx.restore();
+
+  slices.forEach(s=>{
+    const a1=s.start+rot,a2=s.end+rot,isWin=s.index===highlightIndex;
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a1,a2);ctx.closePath();
+    const grad=ctx.createRadialGradient(cx,cy,24,cx,cy,R);
+    if(isWin){grad.addColorStop(0,"#fff9d6");grad.addColorStop(0.55,"#ffd166");grad.addColorStop(1,s.shop.color)}
+    else{grad.addColorStop(0,s.shop.color2);grad.addColorStop(0.7,s.shop.color);grad.addColorStop(1,s.shop.color2)}
+    ctx.fillStyle=grad;ctx.fill();
+    ctx.lineWidth=isWin?6:2.5;ctx.strokeStyle=isWin?"#ffffff":"rgba(255,255,255,0.55)";ctx.stroke();
+
+    const span=s.end-s.start;
+    if(span>0.16){
+      const mid=(a1+a2)/2;
+      ctx.translate(cx+Math.cos(mid)*(R*0.63),cy+Math.sin(mid)*(R*0.63));
+      ctx.rotate(mid+Math.PI/2);
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillStyle=isWin?"#231226":"#ffffff";
+      ctx.shadowColor="rgba(0,0,0,0.75)";ctx.shadowBlur=isWin?0:6;
+      ctx.font=span>0.42?"900 40px sans-serif":"900 28px sans-serif";
+      ctx.fillText(s.shop.icon,0,span>0.34?-18:0);
+      if(span>0.34){
+        ctx.font="900 20px sans-serif";ctx.fillText(s.shop.name,0,12);
+        ctx.font="900 17px Consolas, monospace";ctx.fillText(`${s.pct.toFixed(0)}%`,0,34);
+      }
+    }
+    ctx.restore();
+
+    const px=cx+Math.cos(a1)*(R-4),py=cy+Math.sin(a1)*(R-4);
+    ctx.save();ctx.beginPath();ctx.arc(px,py,5.5,0,Math.PI*2);
+    ctx.fillStyle="#fff6cc";ctx.shadowColor="#000";ctx.shadowBlur=4;ctx.fill();ctx.restore();
+  });
+
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,44,0,Math.PI*2);
+  const hubGrad=ctx.createRadialGradient(cx-8,cy-8,6,cx,cy,44);
+  hubGrad.addColorStop(0,"#fff3b0");hubGrad.addColorStop(0.55,"#ffb703");hubGrad.addColorStop(1,"#7c3f00");
+  ctx.fillStyle=hubGrad;ctx.shadowColor="rgba(0,0,0,0.7)";ctx.shadowBlur=12;ctx.fill();
+  ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();
+  ctx.fillStyle="#28142b";ctx.font="900 18px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("運命",cx,cy);ctx.restore();
+}
+
+function openRouletteModal(){
+  gameData.awaitingRoulette=true;
+  saveGameData();
+  updateHoryuUI();
+  updateHudAndTension();
+
+  if(rouletteRaf){cancelAnimationFrame(rouletteRaf);rouletteRaf=null}
+  rouletteState="idle";
+  rouletteSlices=buildRouletteSlices(gameData.shopPoints);
+  wheelRotation=0;
+  drawRouletteWheel(rouletteSlices,wheelRotation);
+
+  const cur=getSliceUnderPointer(rouletteSlices,wheelRotation);
+  rouletteLastSliceIndex=cur.index;
+  wheelReadout.textContent=`🎯 現在の針：${cur.shop.icon} ${cur.shop.name}（面積 ${cur.pct.toFixed(1)}%）`;
+
+  rouletteLegend.innerHTML=rouletteSlices
+    .slice()
+    .sort((a,b)=>b.pt-a.pt)
+    .map(s=>`<span class="r-chip"><span class="r-dot" style="background:${s.shop.color}"></span>${s.shop.icon}${s.shop.name} <strong>${s.pct.toFixed(1)}%</strong></span>`)
+    .join("");
+
+  rouletteTitle.textContent="運命の最終面積ルーレット！";
+  rouletteSub.textContent="回したら、自分のタイミングでSTOPボタンを押して止めろ！！";
+  rouletteFireBtn.disabled=false;
+  rouletteFireBtn.classList.remove("stop-ready");
+  rouletteFireBtn.textContent="🔥 運命のルーレットを回す！！";
+  rouletteModal.classList.add("show");
+  Sound.rouletteReady();
+  setLedPattern("jackpot");
+}
+
+function handleRouletteAction(){
+  if(rouletteState==="idle"){
+    startRouletteFreeSpin();
+  }else if(rouletteState==="spinning"){
+    stopRouletteNow();
+  }
+}
+
+function startRouletteFreeSpin(){
+  if(rouletteState!=="idle")return;
+  Sound.ensure();
+  rouletteState="spinning";
+  rouletteSlices=buildRouletteSlices(gameData.shopPoints);
+  rouletteLastSliceIndex=getSliceUnderPointer(rouletteSlices,wheelRotation).index;
+  rouletteLastFrameTime=performance.now();
+
+  Sound.spinStart(true);
+  vibrate(30);
+  rouletteFireBtn.disabled=false;
+  rouletteFireBtn.classList.add("stop-ready");
+  rouletteFireBtn.textContent="🛑 今だ！！ STOP！！ 🛑";
+  rouletteSub.textContent="⚡ 高速回転中！好きなタイミングで STOP を押せ！！";
+
+  function tickFree(now){
+    if(rouletteState!=="spinning")return;
+    const dt=Math.min(0.05,(now-rouletteLastFrameTime)/1000);
+    rouletteLastFrameTime=now;
+    wheelRotation+=ROULETTE_SPIN_SPEED*dt;
+    drawRouletteWheel(rouletteSlices,wheelRotation);
+
+    const cur=getSliceUnderPointer(rouletteSlices,wheelRotation);
+    wheelReadout.textContent=`⚡ 回転中：${cur.shop.icon} ${cur.shop.name}（${cur.pct.toFixed(1)}%）`;
+    if(cur.index!==rouletteLastSliceIndex){
+      rouletteLastSliceIndex=cur.index;
+      Sound.rouletteTick(1.2);
+      wheelPointer.classList.add("tick-kick");
+      setTimeout(()=>wheelPointer.classList.remove("tick-kick"),45);
+    }
+    rouletteRaf=requestAnimationFrame(tickFree);
+  }
+  rouletteRaf=requestAnimationFrame(tickFree);
+}
+
+function computeRouletteBrakePlan(currentRot){
+  // Brake distance = 2.0 to 3.0 full turns (exact uniform mod 2PI => mathematically exact area probabilities!)
+  const twoPi=Math.PI*2;
+  const deltaRot=(2.0+Math.random())*twoPi;
+  const finalRot=currentRot+deltaRot;
+  // Match initial angular speed of ease-out (p * deltaRot / duration === ROULETTE_SPIN_SPEED) for zero-jolt seamless braking
+  const durationMs=(ROULETTE_BRAKE_POWER*deltaRot/ROULETTE_SPIN_SPEED)*1000;
+  return{finalRot,deltaRot,durationMs};
+}
+
+function stopRouletteNow(){
+  if(rouletteState!=="spinning")return;
+  if(rouletteRaf){cancelAnimationFrame(rouletteRaf);rouletteRaf=null}
+  rouletteState="braking";
+
+  Sound.reelStop(2);
+  vibrate([50,30,90]);
+  rouletteFireBtn.disabled=true;
+  rouletteFireBtn.classList.remove("stop-ready");
+  rouletteFireBtn.textContent="🎯 減速中…どこに止まる！？";
+  rouletteSub.textContent="ブレーキ発動！！運命の針を見守れ…！！";
+
+  const plan=computeRouletteBrakePlan(wheelRotation);
+  rouletteBrakeStartRot=wheelRotation;
+  rouletteBrakeFinalRot=plan.finalRot;
+  rouletteBrakeDuration=plan.durationMs;
+  rouletteBrakeStartTime=performance.now();
+
+  function tickBrake(now){
+    const elapsed=now-rouletteBrakeStartTime;
+    const t=Math.min(1,elapsed/rouletteBrakeDuration);
+    const eased=1-Math.pow(1-t,ROULETTE_BRAKE_POWER);
+    wheelRotation=rouletteBrakeStartRot+(rouletteBrakeFinalRot-rouletteBrakeStartRot)*eased;
+    drawRouletteWheel(rouletteSlices,wheelRotation);
+
+    const cur=getSliceUnderPointer(rouletteSlices,wheelRotation);
+    wheelReadout.textContent=`🎯 針の位置：${cur.shop.icon} ${cur.shop.name}（${cur.pct.toFixed(1)}%）`;
+
+    if(cur.index!==rouletteLastSliceIndex){
+      rouletteLastSliceIndex=cur.index;
+      Sound.rouletteTick(0.85+0.35*(1-t));
+      vibrate(10);
+      wheelPointer.classList.add("tick-kick");
+      setTimeout(()=>wheelPointer.classList.remove("tick-kick"),55);
+    }
+
+    if(t<1){
+      rouletteRaf=requestAnimationFrame(tickBrake);
+    }else{
+      rouletteRaf=null;
+      rouletteState="done";
+      const landedSlice=getSliceUnderPointer(rouletteSlices,wheelRotation);
+      finishRouletteDecision(rouletteSlices,landedSlice);
+    }
+  }
+  rouletteRaf=requestAnimationFrame(tickBrake);
+}
+
+function finishRouletteDecision(slices,winSlice){
+  drawRouletteWheel(slices,wheelRotation,winSlice.index);
+  const isGiantKilling=winSlice.pct<GIANT_KILLING_SHARE;
+
+  if(isGiantKilling){
+    Sound.bonus100();
+    setTimeout(()=>Sound.jackpot(),320);
+  }else{
+    Sound.jackpot();
+  }
+  triggerFlash(isGiantKilling?"rainbow":"gold");
+  launchConfetti(isGiantKilling?95:70);
+  vibrate([100,40,100,40,280]);
+
+  wheelReadout.textContent=`🏆 決定！！ ${winSlice.shop.icon} ${winSlice.shop.name}（${winSlice.pct.toFixed(1)}%）`;
+  rouletteFireBtn.textContent=`🎉 ${winSlice.shop.name} に決定！！`;
+
+  const totalAllPt=slices.reduce((a,s)=>a+s.pt,0);
+  if(isGiantKilling){
+    showCutin("⚡ GIANT KILLING ⚡",`奇跡の大番狂わせ！！（${winSlice.pct.toFixed(1)}%）`);
+    addChat("決定",`⚡ GIANT KILLING！！わずか ${winSlice.pct.toFixed(1)}%（${winSlice.pt.toLocaleString()} / ${totalAllPt.toLocaleString()}pt）の穴を射抜き「${winSlice.shop.icon}${winSlice.shop.name}」に決定！！`,"super");
+  }else{
+    addChat("決定",`🏆 最終ルーレット決定！「${winSlice.shop.icon}${winSlice.shop.name}」（シェア ${winSlice.pct.toFixed(1)}%・${winSlice.pt.toLocaleString()} / ${totalAllPt.toLocaleString()}pt）！`,"win");
+  }
+
+  setTimeout(()=>{
+    rouletteModal.classList.remove("show");
+    rouletteState="idle";
+
+    const badge=isGiantKilling?"⚡ GIANT KILLING 決定! ⚡":"🏆 FINAL ROULETTE WINNER 🏆";
+    const reason=isGiantKilling
+      ?`わずか ${winSlice.pct.toFixed(1)}% の面積を射抜く劇的ジャイアントキリングで「${winSlice.shop.name}」に決定！全データをリセットしました。`
+      :`最終面積 ${winSlice.pct.toFixed(1)}%（${winSlice.pt.toLocaleString()}pt）を獲得し、運命のルーレットで「${winSlice.shop.name}」に決定！全データをリセットしました。`;
+
+    showVictoryModal(
+      winSlice.shop,
+      badge,
+      reason,
+      [`🎡 当選シェア ${winSlice.pct.toFixed(1)}%`,`📊 獲得 ${winSlice.pt.toLocaleString()} pt`,`🎰 規定 ${TOTAL_GAMES} G完走`]
+    );
+    resetRoundState();
+  },1200);
+}
+
+/* ---------------- Spin / Stop / Reversal Flow ---------------- */
+function stopTimers(){
+  columnTimers.forEach((t,i)=>{if(t){clearInterval(t);columnTimers[i]=null}});
+  if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null}
+  if(spinTickTimer){clearInterval(spinTickTimer);spinTickTimer=null}
+}
+
+function animateColumn(column,isHigh){
+  const columnShops=shuffle(shops).slice(0,3);
+  for(let row=0;row<3;row++){
+    showCell(reelEls[row*3+column],makeCell(columnShops[row],isHigh));
+  }
+}
+
+function beginReelsMotion(isHigh,isSilent,firstStopDelayMs){
+  spinTickStep=0;
+  clearLasers();
+  reelToast.classList.remove("show");
+  reelEls.forEach(el=>{
+    el.classList.remove("stopped","win","near","tenpai");
+    el.classList.add("spinning");
+  });
+  reelColumns.forEach(col=>col.classList.remove("hot-reel"));
+  stopButtons.forEach(button=>{
+    button.disabled=false;
+    button.classList.remove("hot-stop");
+    button.textContent=`STOP ${Number(button.dataset.stop)+1}`;
+  });
+  columnTimers=stopButtons.map((_,column)=>setInterval(()=>animateColumn(column,isHigh),NORMAL_SPIN_MS));
+  if(!isSilent){
+    spinTickTimer=setInterval(()=>Sound.spinTick(isHigh),isHigh?110:140);
+  }
+  if(autoPlay){
+    scheduleAuto(()=>stopColumn(0),firstStopDelayMs);
+  }
+}
+
+function startSpin(){
+  if(spinning||frozen||reversing||rouletteState!=="idle")return;
+  clearAutoTimer();
+  Sound.ensure();
+  victoryModal.classList.remove("show");
+  rulesModal.classList.remove("show");
+  chatModal.classList.remove("show");
+
+  if(gameData.awaitingRoulette||gameData.gamesLeft<=0){
+    openRouletteModal();
+    return;
+  }
+
+  if(!nextSpinPlan)nextSpinPlan=buildNextSpinPlan();
+  currentSpinPlan=nextSpinPlan;
+  nextSpinPlan=null;
+
+  spinning=true;
+  gameData.gamesLeft=Math.max(0,gameData.gamesLeft-1);
+  gameData.gamesPlayed++;
+  if(gameData.rushLeft>0)gameData.rushLeft--;
+  saveGameData();
+
+  targetBoard=currentSpinPlan.board;
+  displayBoard=targetBoard.slice();
+  stoppedColumns=[false,false,false];
+
+  const sakibareFired=rollSakibare(targetBoard,currentSpinPlan.eventObj);
+  const isHigh=currentSpinPlan.isRush;
+  const gTag=`${gameData.gamesPlayed}G`;
+  const horyuBadge={blue:"🔵青保留",green:"🟢緑保留",red:"🔴赤保留",rainbow:"🌈虹保留"}[currentSpinPlan.horyu]||"";
+  const modeNote=[
+    horyuBadge,
+    currentSpinPlan.isRush?"⚡RUSH":""
+  ].filter(Boolean).join("・");
+  addChat(gTag,`🎰 レバーON！${modeNote?`（${modeNote}）`:""}`,currentSpinPlan.horyu==="red"||currentSpinPlan.horyu==="rainbow"?"hot":"");
+
+  spinButton.disabled=true;
+  spinButton.textContent="回転中…";
+  cabinetEl.classList.remove("sakibare-active","super-tenpai");
+  patLamp.classList.remove("lit");
+  pekaLamp.classList.remove("peka-lit");
+  eventOverlay.classList.remove("active");
+  eventOverlay.setAttribute("aria-hidden","true");
+
+  if(currentSpinPlan.useFreezeEvent){
+    updateHudAndTension("……！？",true);
+    addChat(gTag,"⚡ プチュン…！ブラックアウトフリーズ発生！！","super");
+    runBlackoutFreeze(1300,()=>{
+      setLedPattern("jackpot");
+      showEventFlash(currentSpinPlan.eventObj);
+      addChat(gTag,`🚨 SPECIAL EVENT「${currentSpinPlan.eventObj.title}」炸裂！！`,"super");
+      updateHudAndTension(`⚡ フリーズ発生！！ ${currentSpinPlan.eventObj.title}`,true);
+      beginReelsMotion(isHigh,false,1600);
+    });
+    return;
+  }
+
+  let autoFirstDelay=520;
+
+  if(sakibareFired){
+    Sound.sakibare();
+    triggerFlash("red");
+    triggerShake("sm");
+    vibrate([80,40,190]);
+    cabinetEl.classList.add("sakibare-active");
+    patLamp.classList.add("lit");
+    setLedPattern("sakibare");
+    addChat(gTag,"🚨 ポキューーーーーーン！！先バレ発生！激アツ！！","hot");
+    updateHudAndTension("🚨 ポキューン！！先バレ発生！激アツチャンス！！ 🚨",true);
+    autoFirstDelay=860;
+  }else{
+    if(currentSpinPlan.startQuirk==="delay"){
+      setTimeout(()=>Sound.spinStart(isHigh),250);
+      addChat(gTag,"🤫 違和感…！スタート音が遅れた！？","hot");
+    }else if(currentSpinPlan.startQuirk==="silent"){
+      addChat(gTag,"🤫 違和感…！無音スタート！？","hot");
+    }else if(currentSpinPlan.startQuirk==="none"){
+      Sound.spinStart(isHigh);
+    }
+    vibrate(20);
+    setLedPattern(currentSpinPlan.isRush?"rush":"spin");
+    updateHudAndTension(
+      currentSpinPlan.isRush?"🔥 腹ペコRUSH中！成立率1/2＆特殊出現率2倍！":
+      `🎰 ${gameData.gamesPlayed}/${TOTAL_GAMES}G 回転中！`,
+      isHigh
+    );
+  }
+
+  if(currentSpinPlan.eventObj){
+    setLedPattern("jackpot");
+    showEventFlash(currentSpinPlan.eventObj);
+    addChat(gTag,`🚨 SPECIAL EVENT「${currentSpinPlan.eventObj.title}」発生！！`,"super");
+    updateHudAndTension(`🚨 ${currentSpinPlan.eventObj.title} リールを止めろ！！`,true);
+    autoFirstDelay=1600;
+  }
+
+  beginReelsMotion(isHigh,currentSpinPlan.startQuirk==="silent",autoFirstDelay);
+}
+
+function handleTenpaiCheck(){
+  const tenpai=detectTenpai(targetBoard,stoppedColumns);
+  if(!tenpai.active)return null;
+  tenpai.cells.forEach(index=>reelEls[index].classList.add("tenpai"));
+  drawPaylineLasers(tenpai.lines,tenpai.superHot?"hot-laser":"tenpai-laser");
+  Sound.tenpai(tenpai.superHot);
+
+  const remCol=tenpai.remainingColumn;
+  if(remCol>=0&&columnTimers[remCol]){
+    if(tenpai.superHot){
+      clearInterval(columnTimers[remCol]);
+      columnTimers[remCol]=setInterval(()=>animateColumn(remCol,true),HOT_SPIN_MS);
+      reelColumns[remCol].classList.add("hot-reel");
+      stopButtons[remCol].classList.add("hot-stop");
+      stopButtons[remCol].textContent="🔥 STOP!";
+      cabinetEl.classList.add("super-tenpai");
+      setLedPattern("tenpai");
+      vibrate([50,40,80]);
+      if(spinTickTimer){clearInterval(spinTickTimer);spinTickTimer=null}
+      Sound.heartbeat();
+      heartbeatTimer=setInterval(()=>Sound.heartbeat(),660);
+      addChat(`${gameData.gamesPlayed}G`,`💓 激アツテンパイ！「${tenpai.shops.join("・")}」リーチ（心拍スロー発動！）`,"hot");
+      updateHudAndTension(`🔥 激アツテンパイ！！「${tenpai.shops.join("・")}」を止めろ！！ 🔥`,true);
+    }else{
+      stopButtons[remCol].textContent="⚡ STOP!";
+      addChat(`${gameData.gamesPlayed}G`,`⚡ テンパイ！「${tenpai.shops.join("・")}」リーチ中！`,"");
+      updateHudAndTension(`⚡ テンパイ！「${tenpai.shops.join("・")}」リーチ中！`,false);
+    }
+  }
+  return tenpai;
+}
+
+function stopColumn(column){
+  if(!spinning||frozen||reversing||stoppedColumns[column])return;
+  clearAutoTimer();
+  clearInterval(columnTimers[column]);
+  columnTimers[column]=null;
+  const stopOrder=stoppedColumns.filter(Boolean).length;
+  stoppedColumns[column]=true;
+
+  Sound.reelStop(stopOrder);
+  vibrate(18);
+
+  const isFinalStop=stoppedColumns.every(Boolean);
+  let didFakeStop=false;
+  if(isFinalStop&&currentSpinPlan.useReversal){
+    const fakeCells=makeFakeMissColumnCells(targetBoard,column);
+    if(fakeCells){
+      didFakeStop=true;
+      for(let row=0;row<3;row++){
+        const index=row*3+column;
+        displayBoard[index]=fakeCells[row];
+        showCell(reelEls[index],fakeCells[row]);
+        reelEls[index].classList.remove("spinning");
+        reelEls[index].classList.add("stopped");
+      }
+    }
+  }
+
+  if(!didFakeStop){
+    for(let row=0;row<3;row++){
+      const index=row*3+column;
+      displayBoard[index]=targetBoard[index];
+      showCell(reelEls[index],targetBoard[index]);
+      reelEls[index].classList.remove("spinning");
+      reelEls[index].classList.add("stopped");
+    }
+  }
+
+  reelColumns[column].classList.remove("hot-reel");
+  stopButtons[column].disabled=true;
+  stopButtons[column].classList.remove("hot-stop");
+  stopButtons[column].textContent="STOP済";
+
+  if(isFinalStop){
+    if(didFakeStop){
+      runReversalDrama(column);
+    }else{
+      finishSpin();
+    }
+  }else{
+    let nextDelay=440;
+    if(stoppedColumns.filter(Boolean).length===2){
+      const tenpai=handleTenpaiCheck();
+      if(tenpai)nextDelay=tenpai.superHot?1320:680;
+    }
+    if(autoPlay){
+      const nextCol=stoppedColumns.findIndex(v=>!v);
+      if(nextCol>=0)scheduleAuto(()=>stopColumn(nextCol),nextDelay);
+    }
+  }
+}
+
+function runReversalDrama(col){
+  reversing=true;
+  clearAutoTimer();
+  stopTimers();
+  clearLasers();
+  cabinetEl.classList.remove("super-tenpai");
+  updateHudAndTension("……ハズレ！？",false);
+
+  setTimeout(()=>{
+    Sound.reversal();
+    triggerFlash("white");
+    triggerShake("md");
+    vibrate([60,30,180]);
+    showCutin("🔥 REVIVAL CHANCE 🔥","まだまだぁ！！ おかわり再始動！！");
+    addChat(`${gameData.gamesPlayed}G`,"🔄 ハズレと思いきや…まだまだぁ！！おかわり逆転再始動！！","hot");
+    updateHudAndTension("⚡ 逆転再始動！！シェアをぶち抜け！！",true);
+    setLedPattern("jackpot");
+
+    for(let row=0;row<3;row++)reelEls[row*3+col].classList.add("spinning");
+    const revTimer=setInterval(()=>animateColumn(col,true),55);
+
+    setTimeout(()=>{
+      clearInterval(revTimer);
+      Sound.reelStop(2);
+      for(let row=0;row<3;row++){
+        const index=row*3+col;
+        displayBoard[index]=targetBoard[index];
+        showCell(reelEls[index],targetBoard[index]);
+        reelEls[index].classList.remove("spinning");
+        reelEls[index].classList.add("stopped");
+      }
+      reversing=false;
+      finishSpin();
+    },680);
+  },700);
+}
+
+function finalizeNormalSpin(didWin,hadBigEffect){
+  let triggeredBanner=false;
+
+  if(didWin){
+    gameData.missStreak=0;
+  }else if(gameData.rushLeft===0){
+    gameData.missStreak=Math.min(gameData.missStreak+1,RUSH_CHANCE_BY_MISS.length-1);
+    const rushProb=getRushTriggerChance(gameData.missStreak);
+    if(gameData.gamesLeft>0&&Math.random()<rushProb){
+      const triggerStreak=gameData.missStreak;
+      const pctLabel=Math.round(rushProb*100);
+      gameData.missStreak=0;
+      gameData.rushLeft=Math.min(RUSH_GAMES_DURATION,gameData.gamesLeft);
+      Sound.rushEnter();
+      triggerFlash("red");
+      triggerShake("sm");
+      showCutin("🔥 HIGH PROBABILITY 🔥",`腹ペコRUSH突入！！（残${gameData.rushLeft}G）`);
+      addChat(`${gameData.gamesPlayed}G`,`🔥 ${triggerStreak}連ハズレから腹ペコRUSH突入（期待度${pctLabel}%を突破！残${gameData.rushLeft}G・成立1/2＆特殊出現率2倍）！`,"fever");
+      triggeredBanner=true;
+    }
+  }
+
+  if(gameData.gamesLeft<=0){
+    gameData.awaitingRoulette=true;
+    saveGameData();
+    updateHoryuUI();
+    updateHudAndTension();
+    spinButton.disabled=false;
+    setLedPattern("jackpot");
+    addChat("終了","🎡 全7G終了！ボタンを押して運命の最終面積ルーレットへ進もう！","super");
+    return;
+  }
+
+  saveGameData();
+  nextSpinPlan=buildNextSpinPlan();
+  updateHoryuUI();
+  updateHudAndTension();
+  spinButton.disabled=false;
+  setLedPattern(gameData.rushLeft>0?"rush":"idle");
+}
+
+function formatMult(m){
+  return Number.isInteger(m)?String(m):m.toFixed(1).replace(/\.0$/,"");
+}
+
+function formatExactNum(n){
+  if(Number.isInteger(n))return n.toLocaleString();
+  const [intPart,fracPart]=n.toFixed(1).split(".");
+  return`${Number(intPart).toLocaleString()}.${fracPart}`;
+}
+
+function buildFormulaParts(bd){
+  const terms=[];
+  const labels=[];
+  const extraLabels=[];
+  if(bd.cellCount>0){
+    terms.push(bd.cellCount===1?`${PT_PER_CELL}`:`${PT_PER_CELL}×${bd.cellCount}`);
+    labels.push(`出現${bd.cellCount}マス`);
+  }
+  if(bd.lineCount>0){
+    terms.push(bd.lineCount===1?`${PT_PER_LINE}`:`${PT_PER_LINE}×${bd.lineCount}`);
+    const lbl=`${bd.lineCount}ライン`;
+    labels.push(lbl);
+    extraLabels.push(lbl);
+  }
+  if(bd.lineX10Count>0){
+    terms.push(bd.lineX10Count===1?`${PT_LINE_X10.toLocaleString()}`:`${PT_LINE_X10.toLocaleString()}×${bd.lineX10Count}`);
+    const lbl=`ライン上「×10」${bd.lineX10Count}回`;
+    labels.push(lbl);
+    extraLabels.push(lbl);
+  }
+  if(bd.lineX100Count>0){
+    terms.push(bd.lineX100Count===1?`${PT_LINE_X100.toLocaleString()}`:`${PT_LINE_X100.toLocaleString()}×${bd.lineX100Count}`);
+    const lbl=`ライン上「×100」${bd.lineX100Count}回`;
+    labels.push(lbl);
+    extraLabels.push(lbl);
+  }
+  if(bd.outX10Count>0){
+    terms.push(bd.outX10Count===1?`${PT_PER_CELL}×10`:`${PT_OUTSIDE_X10.toLocaleString()}×${bd.outX10Count}`);
+    const lbl=`ライン外「×10」${bd.outX10Count}個`;
+    labels.push(lbl);
+    extraLabels.push(lbl);
+  }
+  if(bd.outX100Count>0){
+    terms.push(bd.outX100Count===1?`${PT_PER_CELL}×100`:`${PT_OUTSIDE_X100.toLocaleString()}×${bd.outX100Count}`);
+    const lbl=`ライン外「×100」${bd.outX100Count}個`;
+    labels.push(lbl);
+    extraLabels.push(lbl);
+  }
+  return{terms,labels,extraLabels};
+}
+
+function formatGainEquation(bd,totalMult,comboStreak=0,compact=false){
+  const{terms,labels,extraLabels}=buildFormulaParts(bd);
+  const sumExpr=terms.join(" + ");
+  const hasMultipleTerms=terms.length>1;
+  const hasMultInSingle=!hasMultipleTerms&&terms.length===1&&terms[0].includes("×");
+  const multStr=formatMult(totalMult);
+  const rawStr=bd.rawPt.toLocaleString();
+  const finalStr=bd.finalPt.toLocaleString();
+  const unit=compact?"":"pt";
+  const resultStr=bd.rounded
+    ?(compact?`${formatExactNum(bd.exactPt)} → ${finalStr}`:`${formatExactNum(bd.exactPt)} → ${finalStr}pt（四捨五入）`)
+    :`${finalStr}${unit}`;
+
+  let expr="";
+  if(totalMult>1){
+    if(hasMultipleTerms||hasMultInSingle){
+      expr=`(${sumExpr}) × ${multStr} = ${rawStr} × ${multStr} = ${resultStr}`;
+    }else{
+      expr=`${sumExpr} × ${multStr} = ${resultStr}`;
+    }
+    labels.push(comboStreak>=2?`${comboStreak}連コンボ${multStr}倍`:`コンボ${multStr}倍`);
+  }else if(hasMultipleTerms||hasMultInSingle){
+    expr=`${sumExpr} = ${resultStr}`;
+  }else{
+    expr=compact?"":`${finalStr}pt`;
+  }
+  return{expr,labels,extraLabels};
+}
+
+function formatShopDetailLine(shopIdx,scoreRes,sharesNow){
+  const shop=shops[shopIdx];
+  const bd=scoreRes.breakdowns[shopIdx];
+  const gain=scoreRes.gains[shopIdx];
+  const after=scoreRes.afterPoints[shopIdx];
+  const eq=formatGainEquation(bd,scoreRes.totalMult,scoreRes.comboStreak,false);
+  const labelNote=eq.labels.length?`〔${eq.labels.join("・")}〕`:"";
+  return`${shop.icon}${shop.name} +${gain.toLocaleString()}pt｜式: ${eq.expr}${labelNote}｜累計${after.toLocaleString()}pt（シェア${sharesNow[shopIdx].toFixed(1)}%）`;
+}
+
+function logPointAdditionsToChat(gTag,scoreRes,excludeShopIdxs=[]){
+  const excludeSet=new Set(excludeShopIdxs);
+  const items=shops
+    .map((shop,i)=>({
+      shop,
+      i,
+      gain:scoreRes.gains[i],
+      after:scoreRes.afterPoints[i],
+      bd:scoreRes.breakdowns[i]
+    }))
+    .filter(x=>x.gain>0&&!excludeSet.has(x.i))
+    .sort((a,b)=>b.gain-a.gain||b.after-a.after);
+  if(!items.length)return;
+  const multNote=scoreRes.totalMult>1?`【コンボ×${formatMult(scoreRes.totalMult)}】`:"";
+  const listText=items.map(x=>{
+    const eq=formatGainEquation(x.bd,scoreRes.totalMult,scoreRes.comboStreak,true);
+    const notes=[];
+    if(x.bd.rounded)notes.push("四捨五入");
+    if(eq.extraLabels.length)notes.push(...eq.extraLabels);
+    const extraNote=notes.length?`［${notes.join("・")}］`:"";
+    const cumStr=`累計${x.after.toLocaleString()}pt`;
+    const body=eq.expr?`${eq.expr}${extraNote}｜${cumStr}`:cumStr;
+    return`${x.shop.icon}${x.shop.name} +${x.gain.toLocaleString()}pt（${body}）`;
+  }).join(" ／ ");
+  const prefix=excludeShopIdxs.length?"➕ 他店加算":"➕ 点数加算";
+  addChat(gTag,`${prefix}${multNote}：${listText}`,"points");
+}
+
+function showSpinOutcome(scoreRes){
+  const wins=scoreRes.wins;
+  const reaches=findReachLines(targetBoard);
+  const maxLineMult=scoreRes.bonuses.reduce((max,b)=>Math.max(max,b.multiplier),1);
+  const maxOutsideMult=scoreRes.outsideBonuses.reduce((max,b)=>Math.max(max,b.multiplier),1);
+
+  reelEls.forEach(el=>el.classList.remove("win","near","tenpai"));
+  wins.forEach(line=>line.cells.forEach(index=>reelEls[index].classList.add("win")));
+
+  if(wins.length){
+    drawPaylineLasers(wins,maxLineMult>=100?"ultra-laser":"win-laser");
+    if(gameData.settings.peka){
+      pekaLamp.classList.add("peka-lit");
+      if(maxLineMult<10)Sound.pekaGako();
+    }
+  }else{
+    clearLasers();
+  }
+
+  animatePointsCountUp(scoreRes);
+
+  const gTag=`${gameData.gamesPlayed}G`;
+  const sharesNow=computeShares(scoreRes.afterPoints);
+  let hadBigEffect=false;
+  const multStr=formatMult(scoreRes.totalMult);
+  const multTag=scoreRes.totalMult>1?`【コンボ×${multStr}】`:"";
+
+  if(maxLineMult>=100){
+    hadBigEffect=true;
+    Sound.bonus100();
+    triggerFlash("rainbow");
+    triggerShake("lg");
+    launchConfetti(95);
+    vibrate([120,40,120,40,320]);
+    const x100ShopIdxs=[...new Set(scoreRes.bonuses.filter(b=>b.multiplier>=100).map(b=>b.shopIndex))];
+    const x100TotalGain=x100ShopIdxs.reduce((acc,idx)=>acc+scoreRes.gains[idx],0);
+    showCutin(`🌈 ×100 ULTRA EXPLOSION ${multTag} 🌈`,`計 ＋${x100TotalGain.toLocaleString()}pt 爆乗せ！！`);
+  }else if(maxLineMult>=10){
+    hadBigEffect=true;
+    Sound.bonus10();
+    triggerFlash("gold");
+    triggerShake("md");
+    launchConfetti(56);
+    vibrate([70,40,170]);
+    const x10ShopIdxs=[...new Set(scoreRes.bonuses.filter(b=>b.multiplier>=10).map(b=>b.shopIndex))];
+    const x10TotalGain=x10ShopIdxs.reduce((acc,idx)=>acc+scoreRes.gains[idx],0);
+    showCutin(`⚡ ×10 SUPER SHARE ${multTag} ⚡`,`計 ＋${x10TotalGain.toLocaleString()}pt 面積大奪取！！`);
+  }else if(scoreRes.comboStreak>=2){
+    hadBigEffect=true;
+    Sound.comboHit(scoreRes.comboStreak);
+    triggerFlash("gold");
+    triggerShake("sm");
+    showCutin(`🔥 ${scoreRes.comboStreak}連コンボ炸裂！！ 🔥`,`獲得ポイント ${multStr}倍（×${multStr}）！！`);
+  }
+
+  if(wins.length){
+    setLedPattern("jackpot");
+    const winShopIdxs=[...new Set(wins.map(line=>shops.findIndex(s=>s.name===targetBoard[line.cells[0]].shop.name)))];
+    const names=winShopIdxs.map(i=>shops[i].name);
+    const detail=winShopIdxs.map(i=>formatShopDetailLine(i,scoreRes,sharesNow)).join(" ／ ");
+    if(!hadBigEffect){
+      Sound.lineHit();
+      triggerShake("sm");
+      vibrate([40,30,90]);
+    }
+    const prefix=maxLineMult>=100?"🌈 ×100超爆乗せ！":maxLineMult>=10?"⚡ ×10爆乗せ！":scoreRes.comboStreak>=2?`🔥 ${scoreRes.comboStreak}連コンボ！`:"✨ ライン成立！";
+    const pekaNote=gameData.settings.peka?" 💡ペカッ!":"";
+    addChat(gTag,`${prefix}${pekaNote} ${detail}`,maxLineMult>=10?"super":scoreRes.comboStreak>=2?"fever":"win");
+    logPointAdditionsToChat(gTag,scoreRes,winShopIdxs);
+    showReelToast(`${prefix} ${names.join("・")}${multTag}`,"win");
+    finalizeNormalSpin(true,hadBigEffect);
+    return;
+  }
+
+  let highlightedShopIdxs=[];
+  if(maxOutsideMult>=100){
+    hadBigEffect=true;
+    Sound.bonus10();
+    triggerFlash("gold");
+    triggerShake("sm");
+    highlightedShopIdxs=[...new Set(scoreRes.outsideBonuses.filter(b=>b.multiplier>=100).map(b=>b.shopIndex))];
+    const toastList=highlightedShopIdxs.map(i=>`${shops[i].icon}${shops[i].name}+${scoreRes.gains[i].toLocaleString()}pt`).join("・");
+    const detail=highlightedShopIdxs.map(i=>formatShopDetailLine(i,scoreRes,sharesNow)).join(" ／ ");
+    showReelToast(`✨ ライン外「×100」！ ${toastList}`,"win");
+    addChat(gTag,`✨ ライン外「×100」ボーナス！ ${detail}`,"fever");
+  }else if(maxOutsideMult>=10){
+    Sound.lineHit();
+    const out10ShopIdxs=[...new Set(scoreRes.outsideBonuses.filter(b=>b.multiplier>=10).map(b=>b.shopIndex))];
+    const toastList=out10ShopIdxs.map(i=>`${shops[i].icon}${shops[i].name}+${scoreRes.gains[i].toLocaleString()}pt`).join("・");
+    showReelToast(`✨ ライン外「×10」！ ${toastList}`,"win");
+  }
+
+  if(reaches.length){
+    reaches.forEach(line=>{
+      const names=line.cells.map(index=>targetBoard[index].shop.name);
+      const repeated=names.find((name,index)=>names.indexOf(name)!==names.lastIndexOf(name));
+      line.cells.forEach(index=>{
+        if(targetBoard[index].shop.name===repeated)reelEls[index].classList.add("near");
+      });
+    });
+    if(maxOutsideMult<10)showReelToast(`🔔 惜しい！あと1つでライン成立！（残${gameData.gamesLeft}G）`,"reach");
+    addChat(gTag,"🔔 惜しいリーチ！あと1つでライン成立！","");
+  }
+  logPointAdditionsToChat(gTag,scoreRes,highlightedShopIdxs);
+  finalizeNormalSpin(false,hadBigEffect);
+}
+
+function applyEventBoostToTargetShare(board,eventObj){
+  // First score normal appearance & line/multiplier points so all other shops also get their cells
+  const baseRes=scoreSpin(board);
+  const evIdx=shops.findIndex(s=>s.name===eventObj.shop.name);
+  const baseGain=baseRes.gains[evIdx];
+  const afterBase=baseRes.afterPoints[evIdx];
+  const afterPoints=[...baseRes.afterPoints];
+  const gains=[...baseRes.gains];
+
+  const otherSum=afterPoints.reduce((acc,v,i)=>i===evIdx?acc:acc+v,0);
+  // Target points so evIdx / (evIdx + otherSum) === 0.70 => evIdx === (7/3) * otherSum
+  const exactTarget=(otherSum*7)/3;
+  const isExactTarget=(otherSum*7)%3===0;
+  const requiredForTarget=Math.round(exactTarget);
+  let eventExtraPt=0;
+  let reachedTargetShare=false;
+
+  if(otherSum>0&&afterPoints[evIdx]<requiredForTarget){
+    eventExtraPt=requiredForTarget-afterPoints[evIdx];
+    afterPoints[evIdx]=requiredForTarget;
+    gains[evIdx]+=eventExtraPt;
+    reachedTargetShare=true;
+  }
+
+  gameData.shopPoints=afterPoints;
+  saveGameData();
+
+  return{
+    ...baseRes,
+    baseGain,
+    afterBase,
+    afterPoints,
+    gains,
+    evIdx,
+    otherSum,
+    exactTarget,
+    isExactTarget,
+    requiredForTarget,
+    eventExtraPt,
+    reachedTargetShare
+  };
+}
+
+function showEventResult(eventObj){
+  applyEventTheme(eventObj.theme);
+  const scoreRes=applyEventBoostToTargetShare(targetBoard,eventObj);
+  const evIdx=scoreRes.evIdx;
+  const wins=scoreRes.wins;
+  const sharesNow=computeShares(scoreRes.afterPoints);
+  const evShare=sharesNow[evIdx];
+  const totalAllPt=scoreRes.afterPoints.reduce((a,b)=>a+b,0);
+
+  reelEls.forEach(el=>el.classList.remove("win","near","tenpai"));
+  wins.forEach(line=>line.cells.forEach(index=>reelEls[index].classList.add("win")));
+  drawPaylineLasers(wins,"ultra-laser");
+  if(gameData.settings.peka)pekaLamp.classList.add("peka-lit");
+
+  animatePointsCountUp(scoreRes);
+
+  const gTag=`${gameData.gamesPlayed}G`;
+  const evBefore=scoreRes.beforePoints[evIdx];
+  const evGain=scoreRes.gains[evIdx];
+  const evAfter=scoreRes.afterPoints[evIdx];
+  const baseEq=formatGainEquation(scoreRes.breakdowns[evIdx],scoreRes.totalMult,scoreRes.comboStreak,false);
+  const baseLabels=baseEq.labels.length?`〔${baseEq.labels.join("・")}〕`:"";
+
+  let chatDetail="";
+  if(scoreRes.reachedTargetShare){
+    const targetEq=scoreRes.isExactTarget
+      ?`他店計 ${scoreRes.otherSum.toLocaleString()} × 7/3 = ${scoreRes.requiredForTarget.toLocaleString()}pt`
+      :`他店計 ${scoreRes.otherSum.toLocaleString()} × 7/3 ≒ ${formatExactNum(scoreRes.exactTarget)} → ${scoreRes.requiredForTarget.toLocaleString()}pt（四捨五入）`;
+    const subExpr=evBefore>0
+      ?`${scoreRes.requiredForTarget.toLocaleString()} - (${evBefore.toLocaleString()} + ${scoreRes.baseGain.toLocaleString()}) = ${scoreRes.eventExtraPt.toLocaleString()}pt`
+      :`${scoreRes.requiredForTarget.toLocaleString()} - ${scoreRes.baseGain.toLocaleString()} = ${scoreRes.eventExtraPt.toLocaleString()}pt`;
+    chatDetail=`通常式: ${baseEq.expr}${baseLabels}｜70%目標: ${targetEq}｜補正: ${subExpr} → 今回計 ${scoreRes.baseGain.toLocaleString()} + ${scoreRes.eventExtraPt.toLocaleString()} = ${evGain.toLocaleString()}pt｜累計${evAfter.toLocaleString()}pt（シェア${evShare.toFixed(1)}%・${evAfter.toLocaleString()} / ${totalAllPt.toLocaleString()}pt）`;
+  }else{
+    chatDetail=`式: ${baseEq.expr}${baseLabels}（既に70%超えのため通常加算）｜累計${evAfter.toLocaleString()}pt（シェア${evShare.toFixed(1)}%・${evAfter.toLocaleString()} / ${totalAllPt.toLocaleString()}pt）`;
+  }
+
+  showReelToast(`🚨 ${eventObj.title} シェア ${evShare.toFixed(1)}% まで爆上げ！！`,"win");
+  showCutin(`🚨 ${eventObj.name} 発動！！ 🚨`,`${eventObj.shop.icon}${eventObj.shop.name} シェア ${evShare.toFixed(1)}% へ爆上げ！！`);
+  addChat(gTag,`🚨 SPECIAL EVENT「${eventObj.name}」！ ${eventObj.shop.icon}${eventObj.shop.name} +${evGain.toLocaleString()}pt｜${chatDetail}`,"super");
+  logPointAdditionsToChat(gTag,scoreRes,[evIdx]);
+
+  Sound.eventFanfare();
+  triggerFlash("rainbow");
+  triggerShake("lg");
+  launchConfetti(85);
+  vibrate([90,40,90,40,260]);
+  setLedPattern("jackpot");
+
+  // Continue the 7G battle instead of force-ending!
+  finalizeNormalSpin(true,true);
+}
+
+function finishSpin(){
+  stopTimers();
+  spinning=false;
+  cabinetEl.classList.remove("sakibare-active","super-tenpai");
+  patLamp.classList.remove("lit");
+  stopButtons.forEach(button=>{
+    button.disabled=true;
+    button.classList.remove("hot-stop");
+    button.textContent=`STOP ${Number(button.dataset.stop)+1}`;
+  });
+
+  if(currentSpinPlan.eventObj){
+    showEventResult(currentSpinPlan.eventObj);
+    return;
+  }
+
+  if(currentSpinPlan.hasX100Win){
+    addChat(`${gameData.gamesPlayed}G`,"⚡ プチュン…！×100 成立フリーズ発生！！","super");
+    runBlackoutFreeze(1150,()=>{
+      const scoreRes=scoreSpin(targetBoard);
+      showSpinOutcome(scoreRes);
+    });
+    return;
+  }
+
+  const scoreRes=scoreSpin(targetBoard);
+  showSpinOutcome(scoreRes);
+}
+
+/* ---------------- Event Listeners ---------------- */
+spinButton.addEventListener("click",startSpin);
+stopButtons.forEach(button=>button.addEventListener("click",()=>stopColumn(Number(button.dataset.stop))));
+rouletteFireBtn.addEventListener("click",handleRouletteAction);
+autoToggle.addEventListener("click",()=>setAutoPlay(!autoPlay));
+
+rulesOpenBtn.addEventListener("click",()=>rulesModal.classList.add("show"));
+rulesClose.addEventListener("click",()=>rulesModal.classList.remove("show"));
+rulesModal.addEventListener("click",e=>{if(e.target===rulesModal)rulesModal.classList.remove("show")});
+
+chatExpandBtn.addEventListener("click",()=>{
+  chatModalFeed.innerHTML=(gameData.chatLogs||[]).map(makeChatRowHTML).join("");
+  chatModal.classList.add("show");
+  chatModalFeed.scrollTop=0;
+});
+chatModalClose.addEventListener("click",()=>chatModal.classList.remove("show"));
+chatModal.addEventListener("click",e=>{if(e.target===chatModal)chatModal.classList.remove("show")});
+
+victoryClose.addEventListener("click",()=>{
+  victoryModal.classList.remove("show");
+  Sound.tone(660,0.09,"triangle",0.15,0,880,0.2);
+});
+victoryModal.addEventListener("click",e=>{
+  if(e.target===victoryModal){
+    victoryModal.classList.remove("show");
+  }
+});
+
+manualResetBtn.addEventListener("click",()=>{
+  if(spinning||frozen||reversing||rouletteState==="spinning"||rouletteState==="braking")return;
+  clearAutoTimer();
+  rulesModal.classList.remove("show");
+  chatModal.classList.remove("show");
+  rouletteModal.classList.remove("show");
+  victoryModal.classList.remove("show");
+  reelToast.classList.remove("show");
+  clearLasers();
+  pekaLamp.classList.remove("peka-lit");
+  resetRoundState(true);
+  Sound.tone(523.25,0.09,"triangle",0.12);
+});
+
+soundToggle.addEventListener("click",()=>{
+  gameData.settings.sound=!gameData.settings.sound;
+  saveGameData();
+  updateToggleUI();
+  if(gameData.settings.sound)Sound.tone(660,0.08,"triangle",0.12);
+});
+sakibareToggle.addEventListener("click",()=>{
+  gameData.settings.sakibare=!gameData.settings.sakibare;
+  saveGameData();
+  updateToggleUI();
+  if(gameData.settings.sakibare)Sound.tone(880,0.09,"sine",0.12,0,1260);
+});
+pekaToggle.addEventListener("click",()=>{
+  gameData.settings.peka=!gameData.settings.peka;
+  saveGameData();
+  updateToggleUI();
+  if(gameData.settings.peka)Sound.tone(1046.5,0.09,"sine",0.12);
+});
+
+document.addEventListener("keydown",e=>{
+  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.code==="Escape"){
+    rulesModal.classList.remove("show");
+    chatModal.classList.remove("show");
+    return;
+  }
+  if(e.code==="Space"){
+    if(rulesModal.classList.contains("show")||chatModal.classList.contains("show"))return;
+    if(victoryModal.classList.contains("show")){
+      e.preventDefault();
+      victoryModal.classList.remove("show");
+      return;
+    }
+    if(rouletteModal.classList.contains("show")){
+      e.preventDefault();
+      handleRouletteAction();
+      return;
+    }
+    if(!spinning&&!frozen&&!reversing){
+      e.preventDefault();
+      startSpin();
+    }
+  }else if(e.key==="1"||e.key==="a"||e.key==="A"){
+    stopColumn(0);
+  }else if(e.key==="2"||e.key==="s"||e.key==="S"){
+    stopColumn(1);
+  }else if(e.key==="3"||e.key==="d"||e.key==="D"){
+    stopColumn(2);
+  }
+});
+
+/* ---------------- Init ---------------- */
+autoPlay=Boolean(gameData.settings.auto);
+initLedStrip();
+updateToggleUI();
+renderShopList();
+if(!gameData.chatLogs||gameData.chatLogs.length===0){
+  addChat("開始","🎰 規定7Gバトル準備OK！レバーONで面積を奪い合え！","sys");
+}else{
+  renderChatFeed();
+}
+nextSpinPlan=buildNextSpinPlan();
+updateHoryuUI();
+updateHudAndTension();
+const initialBoard=makeRandomBoardWithoutWins(false);
+reelEls.forEach((el,index)=>showCell(el,initialBoard[index]));
+</script>
 </body>
 </html>
